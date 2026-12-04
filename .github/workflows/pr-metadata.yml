@@ -15,7 +15,10 @@
 name: PR metadata
 
 on:
-  pull_request_target:
+  # pull_request, not pull_request_target: GitHub restricts
+  # pull_request_target on public repositories by default (audit log:
+  # restrict_action_events), which ended this workflow in startup_failure.
+  pull_request:
     types: [opened, reopened, edited, ready_for_review]
   # A required workflow must also report in the merge queue, or a queued PR
   # waits on it until the queue times out. The job skips there (a skipped
