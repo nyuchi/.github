@@ -38,9 +38,9 @@ permissions:
 
 jobs:
   lint:
-    uses: nyuchi/.github/.github/workflows/reusable-lint.yml@f3a558a4e5e50237bf5b405d04c953e61f1b9a61  # v0.21.0
+    uses: nyuchi/.github/.github/workflows/reusable-lint.yml@66379fec670f810b90e5ac143de6c3f77721660c  # v0.53.0
   vite-plus:
-    uses: nyuchi/.github/.github/workflows/reusable-vite-plus.yml@f3a558a4e5e50237bf5b405d04c953e61f1b9a61  # v0.21.0
+    uses: nyuchi/.github/.github/workflows/reusable-vite-plus.yml@66379fec670f810b90e5ac143de6c3f77721660c  # v0.53.0
     with:
       enforce: false
 
