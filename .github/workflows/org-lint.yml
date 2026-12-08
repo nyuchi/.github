@@ -24,6 +24,9 @@ name: Org lint
 
 on:
   pull_request:
+    # edited: the issue-attached check reads the PR description, so editing
+    # it must rerun the checks (a rerun of a failed job replays the old body).
+    types: [opened, synchronize, reopened, edited]
   merge_group:
 
 concurrency:
