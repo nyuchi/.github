@@ -129,7 +129,7 @@ jobs:
   sbom:
     name: Generate SBOM
     needs: validate-tag
-    uses: nyuchi/.github/.github/workflows/reusable-sbom.yml@0e026639ad69fef58704e114e1db4401a1c5f0ba  # v0.18.0
+    uses: nyuchi/.github/.github/workflows/reusable-sbom.yml@66379fec670f810b90e5ac143de6c3f77721660c  # v0.53.0
     permissions:
       contents: read
       packages: read
@@ -211,7 +211,7 @@ jobs:
           subject-path: "release-assets/*"
 
       - name: Create GitHub release
-        uses: softprops/action-gh-release@8a0cd651e5b2365bd640854a3fa5dfc70e4875f3  # v3.0.4
+        uses: softprops/action-gh-release@88b783939ccdbabad21b9a37510aed7fad5f2e60  # v3.0.5
         with:
           draft: ${{ inputs.draft }}
           prerelease: ${{ needs.validate-tag.outputs.prerelease }}
