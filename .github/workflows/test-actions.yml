@@ -16,9 +16,10 @@
 #
 # rust-only-lint proves the Node-free path for Rust-only repos (owner,
 # 2026-11-17) gives the same answer as the Node path: the standalone oxfmt
-# against the oxfmt vite-plus bundles, and markdownlint-cli2 under Deno
-# against the same version under Node, on this repo's own files. Same pins as reusable-vite-plus.yml and
-# reusable-lint.yml.
+# against oxfmt 0.70.0 from npm (the version vite-plus 1.0.0 declares; the
+# fmt job installs that package, not vite-plus itself), and markdownlint-cli2
+# under Deno against the same version under Node, on this repo's own files.
+# Same pins as reusable-vite-plus.yml and reusable-lint.yml.
 #
 # trunk-release-bump extracts the "Decide the bump" step's script from
 # reusable-trunk-release.yml and runs it on sample PR titles: feat is a minor,
@@ -131,13 +132,13 @@ jobs:
         run: |
           set -euo pipefail
           t="$RUNNER_TEMP"
-          npm install --prefix "$t/vp" --no-audit --no-fund vite-plus@1.0.0
+          npm install --prefix "$t/vp" --no-audit --no-fund oxfmt@0.70.0
           npm install --prefix "$t/mdl" --no-audit --no-fund markdownlint-cli2@0.23.2
           curl -fsSL --retry 3 -o "$t/oxfmt.tgz" \
             https://github.com/oxc-project/oxc/releases/download/oxfmt_v0.70.0/oxfmt-x86_64-unknown-linux-gnu.tar.gz
           echo "7c1051238203be82eb7ed6038a9a72ac258ee15d79510e71ea32665df6b7af9f  $t/oxfmt.tgz" | sha256sum --check --strict
           tar -xzf "$t/oxfmt.tgz" -C "$t"
-          echo "bundled: $("$t/vp/node_modules/.bin/oxfmt" --version)  standalone: $("$t/oxfmt-x86_64-unknown-linux-gnu" --version)"
+          echo "npm oxfmt: $("$t/vp/node_modules/.bin/oxfmt" --version)  standalone: $("$t/oxfmt-x86_64-unknown-linux-gnu" --version)"
       - name: The standalone oxfmt agrees with the bundled one
         shell: bash
         run: |

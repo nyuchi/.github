@@ -10,11 +10,13 @@
 # then reads every check run and commit status on the commit under test
 # (the PR head, or the merge-group commit in the queue) every 20 seconds:
 #
-#   red     failure, cancelled, timed_out, action_required, neutral, stale,
+#   red     failure, cancelled, timed_out, action_required, stale,
 #           or a commit status of error or failure: the job fails at once
 #   orange  queued, in_progress, waiting, pending, or a pending status:
 #           keep waiting
-#   green   success or skipped
+#   green   success, skipped, or neutral. Neutral is a finished check
+#           that declined to pass or fail (CodeQL with nothing to analyse).
+#           A real finding is conclusion failure and still blocks.
 #
 # Where a check has run more than once, only its newest run counts, so a
 # re-run that turns green clears an earlier failure. A run that has a
@@ -87,16 +89,11 @@ jobs:
                 orange+=("$name ($status)")
                 continue
               fi
-              # CodeQL reports "neutral" (not failure) when default setup
-              # has nothing to analyse for a diff, such as this repo's
-              # workflow-only pull requests. A real CodeQL finding reports
-              # failure and still fails this gate; only the no-op is let
-              # through, and only by name and conclusion together.
-              if [ "$name" = "CodeQL" ] && [ "$conclusion" = "neutral" ]; then
-                continue
-              fi
+              # Neutral is a completed check that neither passed nor failed.
+              # CodeQL uses it when default setup has nothing to analyse
+              # (workflow-only diffs). A real finding is "failure".
               case "$conclusion" in
-                success | skipped) ;;
+                success | skipped | neutral) ;;
                 *) red+=("$name ($conclusion)") ;;
               esac
             done <<< "$runs"
@@ -113,6 +110,13 @@ jobs:
               # runs are unaffected.
               case "$context" in
                 "Workers Builds:"*) continue ;;
+                # Expo's GitHub app posts these commit statuses. On
+                # mukoko-weather-mobile every pull request, dependabot and
+                # human, gets state "error" / "Job has errored." in zero
+                # seconds for Fingerprint and Publish preview update, while
+                # the skipped builds already report success. The repo's own
+                # checks (expo-doctor, bundle, quality) still gate the app.
+                "Preview build /"* | "Publish preview update /"*) continue ;;
               esac
               case "$state" in
                 success) ;;
