@@ -24,6 +24,11 @@
 # reusable-trunk-release.yml and runs it on sample PR titles: feat is a minor,
 # everything else a patch, a breaking change is refused, and a manual override
 # wins.
+#
+# dependabot-skip extracts the "Skip Dependabot merges" step and runs it
+# against a fake gh: Dependabot-only merges skip with created=false, mixed or
+# human merges still release, a manual workflow_dispatch never skips, and a
+# failed PR lookup falls back to the commit author, committer and trailers.
 
 name: Test actions
 
@@ -34,8 +39,13 @@ on:
       - ".github/workflows/reusable-lint.yml"
       - ".github/actions/**"
       - ".github/workflows/reusable-trunk-release.yml"
+      - ".github/workflows/reusable-auto-tag.yml"
+      - ".github/workflows/main-release.yml"
+      - ".github/workflows/auto-release.yml"
       - ".github/workflows/release-version-check.yml"
       - ".github/workflows/test-actions.yml"
+      - "scripts/auto-release-prs.sh"
+      - "scripts/test-dependabot-skip.sh"
   push:
     branches: [main]
     paths:
@@ -43,8 +53,13 @@ on:
       - ".github/workflows/reusable-lint.yml"
       - ".github/actions/**"
       - ".github/workflows/reusable-trunk-release.yml"
+      - ".github/workflows/reusable-auto-tag.yml"
+      - ".github/workflows/main-release.yml"
+      - ".github/workflows/auto-release.yml"
       - ".github/workflows/release-version-check.yml"
       - ".github/workflows/test-actions.yml"
+      - "scripts/auto-release-prs.sh"
+      - "scripts/test-dependabot-skip.sh"
   workflow_dispatch:
 
 permissions:
@@ -293,3 +308,14 @@ jobs:
           expect major "fix: a patch" major "an override of major wins"
           expect patch "feat: a feature" patch "an override of patch wins"
           exit "$fails"
+
+  dependabot-skip:
+    name: dependabot skip
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Dependabot merges skip the tag and the release
+        run: bash scripts/test-dependabot-skip.sh

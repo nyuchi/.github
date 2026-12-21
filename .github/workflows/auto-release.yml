@@ -3,7 +3,9 @@
 # bundu-release app, so `on: push: tags` workflows fire (a repo's own
 # GITHUB_TOKEN cannot start them). A repo opts out with the AUTO_RELEASE=off
 # variable, or by tagging its own releases (release.yml); a MAJOR is only ever
-# made by hand. Policy in https://docs.nyuchi.com/engineering/org-settings/; scripts/auto-release-prs.sh.
+# made by hand. A default-branch tip that is a Dependabot merge is skipped on
+# the schedule; a manual workflow_dispatch still releases it. Policy in
+# https://docs.nyuchi.com/engineering/org-settings/; scripts/auto-release-prs.sh.
 #
 # Skipped (not failed) until the app exists: RELEASE_APP_CLIENT_ID unset.
 name: Auto release
@@ -78,9 +80,14 @@ jobs:
           ORG: ${{ matrix.org }}
           INPUT_REPO: ${{ inputs.repo }}
           INPUT_DRY_RUN: ${{ inputs.dry_run }}
+          EVENT_NAME: ${{ github.event_name }}
         run: |
           set -euo pipefail
           args=()
           if [ "$INPUT_DRY_RUN" = "true" ]; then args+=(--dry-run); fi
           if [ -n "$INPUT_REPO" ]; then args+=(--repo "$INPUT_REPO"); fi
+          # A person running this workflow asked to release the current tip.
+          if [ "$EVENT_NAME" = "workflow_dispatch" ]; then
+            args+=(--include-dependabot)
+          fi
           scripts/auto-release-prs.sh ${args[@]+"${args[@]}"}
