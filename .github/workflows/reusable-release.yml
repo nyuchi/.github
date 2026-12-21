@@ -2,7 +2,10 @@
 #
 # Standard Nyuchi Africa release flow triggered on a semver tag push.
 # Covers NA-03 §8.2: changelog extraction, artefact upload, SBOM
-# attachment, and GitHub Release creation.
+# attachment, and GitHub Release creation. Dependabot merges are skipped
+# by the tagging workflows (reusable-trunk-release.yml, reusable-auto-tag.yml,
+# main-release.yml, auto-release.yml), so this flow never starts for them:
+# no tag is pushed. A tag a person pushes still releases.
 #
 # Call from a release workflow in a consuming repo:
 #

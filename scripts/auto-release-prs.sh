@@ -19,9 +19,14 @@
 # fire. The bundu-release app is installed on every repo and its key never
 # leaves the `org-release` environment.
 #
+# A default-branch tip whose every associated pull request is from
+# dependabot[bot] is skipped (no tag, no release). --include-dependabot
+# turns that skip off, for a manual workflow_dispatch.
+#
 # Usage:
 #   scripts/auto-release-prs.sh --dry-run          # report only, change nothing
 #   scripts/auto-release-prs.sh --repo my-new-repo # one repo (repeatable)
+#   scripts/auto-release-prs.sh --include-dependabot
 #   scripts/auto-release-prs.sh                    # every repo in the org
 #
 # Requires: gh, git, jq, GH_TOKEN (or a logged-in gh). The token needs
@@ -32,18 +37,20 @@ set -uo pipefail
 ORG="${ORG:?set ORG}"
 DRY=0
 ONLY=""
+INCLUDE_DEPENDABOT=0
 FAILURES=""
 ACTED=0
 
 while [ $# -gt 0 ]; do
   case "$1" in
     --dry-run) DRY=1 ;;
+    --include-dependabot) INCLUDE_DEPENDABOT=1 ;;
     --repo)
       shift
       ONLY="$ONLY $1 "
       ;;
     -h | --help)
-      sed -n '2,25p' "$0"
+      sed -n '2,34p' "$0"
       exit 0
       ;;
     *)
@@ -118,6 +125,59 @@ trunk_bump() { # repo, last tag (may be empty), default branch
   echo "$bump"
 }
 
+# True when this commit is a Dependabot merge. Associated PRs decide when
+# the lookup returns any; a failed or empty lookup falls back to the commit
+# author, committer, and Dependabot trailers. Same rules as the skip step in
+# reusable-trunk-release.yml.
+is_dependabot_login() {
+  case "$1" in
+    dependabot | 'dependabot[bot]' | 'app/dependabot') return 0 ;;
+    *) return 1 ;;
+  esac
+}
+is_dependabot_email() {
+  case "$1" in
+    '49699333+dependabot[bot]@users.noreply.github.com') return 0 ;;
+    'dependabot[bot]@users.noreply.github.com') return 0 ;;
+    *) return 1 ;;
+  esac
+}
+dependabot_merge() { # repo, sha
+  local repo=$1 sha=$2 pulls_json logins only=true login
+  local author_login committer_login author_name author_email
+  local committer_name committer_email message
+  pulls_json="$(gh api "/repos/$ORG/$repo/commits/$sha/pulls" 2>/dev/null || true)"
+  if printf '%s' "$pulls_json" | jq -e 'type == "array" and length > 0' >/dev/null 2>&1; then
+    logins="$(printf '%s' "$pulls_json" | jq -r '.[].user.login // empty')"
+    if [ -z "$logins" ]; then
+      return 1
+    fi
+    while IFS= read -r login; do
+      [ -n "$login" ] || continue
+      if ! is_dependabot_login "$login"; then
+        only=false
+        break
+      fi
+    done <<<"$logins"
+    [ "$only" = true ]
+    return
+  fi
+  author_login="$(gh api "/repos/$ORG/$repo/commits/$sha" --jq '.author.login // empty' 2>/dev/null || true)"
+  committer_login="$(gh api "/repos/$ORG/$repo/commits/$sha" --jq '.committer.login // empty' 2>/dev/null || true)"
+  author_name="$(gh api "/repos/$ORG/$repo/commits/$sha" --jq '.commit.author.name // empty' 2>/dev/null || true)"
+  author_email="$(gh api "/repos/$ORG/$repo/commits/$sha" --jq '.commit.author.email // empty' 2>/dev/null || true)"
+  committer_name="$(gh api "/repos/$ORG/$repo/commits/$sha" --jq '.commit.committer.name // empty' 2>/dev/null || true)"
+  committer_email="$(gh api "/repos/$ORG/$repo/commits/$sha" --jq '.commit.committer.email // empty' 2>/dev/null || true)"
+  message="$(gh api "/repos/$ORG/$repo/commits/$sha" --jq '.commit.message // empty' 2>/dev/null || true)"
+  if is_dependabot_login "$author_login" || is_dependabot_login "$committer_login" \
+    || is_dependabot_login "$author_name" || is_dependabot_login "$committer_name" \
+    || is_dependabot_email "$author_email" || is_dependabot_email "$committer_email"; then
+    return 0
+  fi
+  printf '%s\n' "$message" | grep -Eq \
+    'dependabot\[bot\]|Merge pull request #[0-9]+ from [^[:space:]]+/dependabot/'
+}
+
 # Trunk release: tag the default branch tip when it is not already released.
 # Minor and patch have no upper limit (nyuchi/.github#80).
 trunk_release() { # repo, default branch
@@ -126,6 +186,10 @@ trunk_release() { # repo, default branch
     { fail "$repo: cannot read the tip of $db"; return 0; }
   if [ -n "$(tags_at "$repo" "$sha")" ]; then
     echo "  - $repo: $db tip is already released"
+    return 0
+  fi
+  if [ "$INCLUDE_DEPENDABOT" -eq 0 ] && dependabot_merge "$repo" "$sha"; then
+    echo "  - $repo: $db tip is a Dependabot merge; nothing to tag"
     return 0
   fi
   last=$(highest_tag "$repo")

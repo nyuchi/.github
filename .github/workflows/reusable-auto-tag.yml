@@ -4,7 +4,9 @@
 # repository (any shell command that prints it), and when no tag exists for it
 # yet, pushes an annotated tag and, optionally, a GitHub release. A merge that
 # does not change the version finds its tag already there and does nothing, so
-# the job is safe to run on every push and to re-run.
+# the job is safe to run on every push and to re-run. A merge whose every
+# associated pull request is from dependabot[bot] is skipped (no tag, no
+# release, created=false). A manual workflow_dispatch still releases.
 #
 # VERSIONING POLICY (nyuchi/.github#80). Before tagging, the version is
 # checked against the org policy by the next-version action (pinned below):
@@ -125,7 +127,9 @@ on:
         value: ${{ jobs.tag.outputs.created }}
 
 # No `permissions:` block: the job runs with what the caller grants
-# (contents: read with a PAT; contents: write without one).
+# (contents: read with a PAT; contents: write without one). Grant
+# pull-requests: read so Dependabot merges are recognised from the associated
+# pull requests; without it the commit author, committer and message are used.
 
 jobs:
   tag:
@@ -138,7 +142,7 @@ jobs:
     outputs:
       version: ${{ steps.v.outputs.version }}
       tag: ${{ steps.v.outputs.tag }}
-      created: ${{ steps.push.outputs.created }}
+      created: ${{ steps.dependabot.outputs.created || steps.push.outputs.created }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
@@ -147,9 +151,115 @@ jobs:
           # token reaches only the step that writes, through env.
           persist-credentials: false
 
+      # Keep this step's script self-contained: test-actions.yml extracts it
+      # by id and runs it against a fake gh. Manual workflow_dispatch never
+      # skips. Associated PRs decide first; a failed or empty lookup falls
+      # back to the commit author, committer, and Dependabot trailers.
+      - name: Skip Dependabot merges
+        id: dependabot
+        env:
+          GH_TOKEN: ${{ secrets.token || github.token }}
+          GH_REPO: ${{ github.repository }}
+          SHA: ${{ inputs.ref || github.sha }}
+          MANUAL: ${{ github.event_name == 'workflow_dispatch' }}
+        run: |
+          set -euo pipefail
+          emit() {
+            echo "skip=$1" >> "$GITHUB_OUTPUT"
+            if [ "$1" = "true" ]; then
+              echo "created=false" >> "$GITHUB_OUTPUT"
+            fi
+          }
+          if [ "${MANUAL}" = "true" ]; then
+            echo "Manual workflow_dispatch; Dependabot skip does not apply."
+            emit false
+            exit 0
+          fi
+          if [ -z "${SHA:-}" ]; then
+            SHA="$(git rev-parse HEAD)"
+          fi
+
+          is_dependabot_login() {
+            case "$1" in
+              dependabot | 'dependabot[bot]' | 'app/dependabot') return 0 ;;
+              *) return 1 ;;
+            esac
+          }
+          is_dependabot_email() {
+            case "$1" in
+              '49699333+dependabot[bot]@users.noreply.github.com') return 0 ;;
+              'dependabot[bot]@users.noreply.github.com') return 0 ;;
+              *) return 1 ;;
+            esac
+          }
+          skip_yes() {
+            echo "$1"
+            emit true
+            exit 0
+          }
+
+          # Associated PRs decide when the lookup returns any. A 403 (no
+          # pull-requests: read) or an empty list falls through to the commit.
+          pulls_json=""
+          if pulls_json="$(gh api "repos/${GH_REPO}/commits/${SHA}/pulls" 2>/dev/null)" \
+            && printf '%s' "$pulls_json" | jq -e 'type == "array" and length > 0' >/dev/null; then
+            only=true
+            logins="$(printf '%s' "$pulls_json" | jq -r '.[].user.login // empty')"
+            if [ -z "$logins" ]; then
+              only=false
+            fi
+            while IFS= read -r login; do
+              [ -n "$login" ] || continue
+              if ! is_dependabot_login "$login"; then
+                only=false
+                break
+              fi
+            done <<< "$logins"
+            if [ "$only" = true ]; then
+              skip_yes "Every associated pull request is from dependabot[bot]; skipping tag and release."
+            fi
+            echo "Associated pull requests are not Dependabot-only; releasing as usual."
+            emit false
+            exit 0
+          fi
+
+          echo "No associated pull requests from the API; checking commit author, committer and message."
+          author_login="$(gh api "repos/${GH_REPO}/commits/${SHA}" --jq '.author.login // empty' 2>/dev/null || true)"
+          committer_login="$(gh api "repos/${GH_REPO}/commits/${SHA}" --jq '.committer.login // empty' 2>/dev/null || true)"
+          author_name="$(git log -1 --format=%an "$SHA" 2>/dev/null || true)"
+          author_email="$(git log -1 --format=%ae "$SHA" 2>/dev/null || true)"
+          committer_name="$(git log -1 --format=%cn "$SHA" 2>/dev/null || true)"
+          committer_email="$(git log -1 --format=%ce "$SHA" 2>/dev/null || true)"
+          message="$(git log -1 --format=%B "$SHA" 2>/dev/null || true)"
+          if [ -z "$message" ]; then
+            message="$(gh api "repos/${GH_REPO}/commits/${SHA}" --jq '.commit.message // empty' 2>/dev/null || true)"
+          fi
+          if [ -z "$author_name" ]; then
+            author_name="$(gh api "repos/${GH_REPO}/commits/${SHA}" --jq '.commit.author.name // empty' 2>/dev/null || true)"
+            author_email="$(gh api "repos/${GH_REPO}/commits/${SHA}" --jq '.commit.author.email // empty' 2>/dev/null || true)"
+            committer_name="$(gh api "repos/${GH_REPO}/commits/${SHA}" --jq '.commit.committer.name // empty' 2>/dev/null || true)"
+            committer_email="$(gh api "repos/${GH_REPO}/commits/${SHA}" --jq '.commit.committer.email // empty' 2>/dev/null || true)"
+          fi
+
+          if is_dependabot_login "$author_login" || is_dependabot_login "$committer_login" \
+            || is_dependabot_login "$author_name" || is_dependabot_login "$committer_name" \
+            || is_dependabot_email "$author_email" || is_dependabot_email "$committer_email"; then
+            skip_yes "Commit author or committer is dependabot[bot]; skipping tag and release."
+          fi
+
+          # Merge commits name the Dependabot branch; squash commits carry the
+          # bot trailer. Match those, not a human subject that only mentions Dependabot.
+          if printf '%s\n' "$message" | grep -Eq \
+            'dependabot\[bot\]|Merge pull request #[0-9]+ from [^[:space:]]+/dependabot/'; then
+            skip_yes "Commit message or trailer indicates Dependabot; skipping tag and release."
+          fi
+
+          echo "Not a Dependabot merge; releasing as usual."
+          emit false
+
       - name: Read the version
         id: read
-        if: inputs.version-command != ''
+        if: inputs.version-command != '' && steps.dependabot.outputs.skip != 'true'
         env:
           VERSION_COMMAND: ${{ inputs.version-command }}
         run: |
@@ -158,6 +268,7 @@ jobs:
           echo "version=$version" >> "$GITHUB_OUTPUT"
 
       - name: Refuse a retired channel
+        if: steps.dependabot.outputs.skip != 'true'
         env:
           CHANNEL: ${{ inputs.channel }}
         run: |
@@ -168,6 +279,7 @@ jobs:
 
       - name: Check it against the versioning policy, or compute it
         id: policy
+        if: steps.dependabot.outputs.skip != 'true'
         uses: nyuchi/.github/.github/actions/next-version@47bfa5e30d9710db9af02b266b5370c461732a35  # v0.55.0
         with:
           channel: ${{ inputs.channel }}
@@ -178,6 +290,7 @@ jobs:
 
       - name: Validate the version
         id: v
+        if: steps.dependabot.outputs.skip != 'true'
         env:
           VERSION: ${{ steps.policy.outputs.version }}
           PREFIX: ${{ inputs.tag-prefix }}
@@ -194,6 +307,7 @@ jobs:
 
       - name: Push the tag and release
         id: push
+        if: steps.dependabot.outputs.skip != 'true'
         env:
           GH_TOKEN: ${{ secrets.token || github.token }}
           GH_REPO: ${{ github.repository }}
