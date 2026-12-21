@@ -407,7 +407,7 @@ jobs:
               --output "$canonical"
             echo "::notice::$canonical is missing from the repo root; using the canonical copy from nyuchi/.github@$ref."
           done <<< "$ORG_CONFIGS"
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1  # v6
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce  # v6
         with:
           node-version: '24'
           # Node is only a runtime for a globally installed tool here; the
@@ -546,7 +546,7 @@ jobs:
               --output "$canonical"
             echo "::notice::$canonical is missing from the repo root; using the canonical copy from nyuchi/.github@$ref."
           done <<< "$ORG_CONFIGS"
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1  # v6
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce  # v6
         if: ${{ steps.kind.outputs.rust_only != 'true' }}
         with:
           node-version: '24'
