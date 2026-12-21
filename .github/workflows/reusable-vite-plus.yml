@@ -39,9 +39,14 @@
 # `vp` refuses to run outside a JS package: in a repo with no package.json,
 # `vp fmt --check` exits 1 with "Package not found in workspace" (verified
 # against vite-plus 1.0.0). Half this estate is Rust, MDX, YAML or prose. So
-# the fmt job installs vite-plus and runs the oxfmt binary IT bundles - the
-# exact formatter `vp fmt` would run, at the exact version - with an explicit
-# config. One input (vite-plus-version) moves both.
+# the fmt job installs the oxfmt release that vite-plus declares
+# (`dependencies.oxfmt`) and runs that binary, the same formatter `vp fmt`
+# would run. It does not install the vite-plus package. That package depends
+# on `"vite": "npm:@voidzero-dev/vite-plus-core@<v>"`, and installing it has
+# failed in CI: npm 404 on vite-8.4.2.tgz (shamwari-ai/.github#66, 2026-12-08,
+# during that tarball's publish) and npm 10 aborting the same tree with
+# "Cannot read properties of null (reading 'edgesOut')". One input
+# (vite-plus-version) still selects which oxfmt.
 #
 # `fmt` replaces two lint contexts:
 #   lint / prettier       oxfmt is a Prettier-compatible formatter.
@@ -259,7 +264,7 @@ jobs:
               --output "$canonical"
             echo "::notice::$canonical is missing from the repo root; using the canonical copy from nyuchi/.github@$ref."
           done <<< "$ORG_CONFIGS"
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1  # v6
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce  # v6
         if: ${{ steps.kind.outputs.rust_only != 'true' }}
         with:
           node-version: '24'
@@ -272,22 +277,47 @@ jobs:
       - name: Install the oxfmt that Vite+ bundles
         id: install
         if: ${{ steps.kind.outputs.rust_only != 'true' }}
+        # Advisory mode must not fail the required workflow on a tool install.
+        # The check step below already yields when enforce is false.
+        continue-on-error: ${{ !inputs.enforce }}
         env:
           VITE_PLUS_VERSION: ${{ inputs.vite-plus-version }}
         shell: bash
         run: |
           set -euo pipefail
-          if [[ ! "$VITE_PLUS_VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+([.-][A-Za-z0-9.]+)?$ ]]; then
+          # Callers sometimes pass "v1.2.3" or a trailing newline. The
+          # semver test below is what prints "Invalid vite-plus-version".
+          ver="${VITE_PLUS_VERSION#"${VITE_PLUS_VERSION%%[![:space:]]*}"}"
+          ver="${ver%"${ver##*[![:space:]]}"}"
+          ver="${ver#v}"
+          if [[ ! "$ver" =~ ^[0-9]+\.[0-9]+\.[0-9]+([.-][A-Za-z0-9.]+)?$ ]]; then
             echo "::error::Invalid vite-plus-version '$VITE_PLUS_VERSION' - expected semver."
+            exit 1
+          fi
+          # oxfmt only. Installing vite-plus pulls the vite alias tarball
+          # that has 404'd and tripped npm's edgesOut bug (see the header).
+          spec=$(npm view --registry=https://registry.npmjs.org/ \
+            "vite-plus@${ver}" dependencies.oxfmt) || {
+            echo "::error::Could not read dependencies.oxfmt for vite-plus@$ver."
+            exit 1
+          }
+          spec="${spec#=}"
+          if [[ ! "$spec" =~ ^[0-9]+\.[0-9]+\.[0-9]+([.-][A-Za-z0-9.]+)?$ ]]; then
+            echo "::error::vite-plus@$ver did not declare an oxfmt version (got '${spec:-empty}')."
             exit 1
           fi
           prefix="$RUNNER_TEMP/vite-plus"
           mkdir -p "$prefix"
-          npm install --prefix "$prefix" --no-audit --no-fund \
-            "vite-plus@$VITE_PLUS_VERSION"
+          npm install --prefix "$prefix" --no-audit --no-fund "oxfmt@$spec"
           oxfmt="$prefix/node_modules/.bin/oxfmt"
-          test -x "$oxfmt" || { echo "::error::vite-plus@$VITE_PLUS_VERSION did not install an oxfmt binary."; exit 1; }
-          echo "vite-plus $VITE_PLUS_VERSION bundles oxfmt $("$oxfmt" --version | tr -d '\n')"
+          if [ ! -x "$oxfmt" ] && [ -x "$prefix/node_modules/oxfmt/bin/oxfmt" ]; then
+            oxfmt="$prefix/node_modules/oxfmt/bin/oxfmt"
+          fi
+          if [ ! -x "$oxfmt" ]; then
+            echo "::error::vite-plus@$ver did not install an oxfmt binary (oxfmt@$spec)."
+            exit 1
+          fi
+          echo "vite-plus $ver uses oxfmt $("$oxfmt" --version | tr -d '\n')"
           echo "oxfmt=$oxfmt" >> "$GITHUB_OUTPUT"
       - name: Install the standalone oxfmt (Rust-only repos, no Node)
         id: standalone
@@ -300,7 +330,10 @@ jobs:
           # The oxfmt that vite-plus bundles, as oxc's own Linux release
           # binary: same version, so the same formatting. One pin per
           # vite-plus version; keep in step with test-actions.yml.
-          case "$VITE_PLUS_VERSION" in
+          ver="${VITE_PLUS_VERSION#"${VITE_PLUS_VERSION%%[![:space:]]*}"}"
+          ver="${ver%"${ver##*[![:space:]]}"}"
+          ver="${ver#v}"
+          case "$ver" in
             1.0.0)
               oxfmt_version=0.70.0
               sha256=7c1051238203be82eb7ed6038a9a72ac258ee15d79510e71ea32665df6b7af9f ;;
@@ -431,10 +464,15 @@ jobs:
             echo "js=false" >> "$GITHUB_OUTPUT"
             exit 0
           fi
-          if [[ ! "$VITE_PLUS_VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+([.-][A-Za-z0-9.]+)?$ ]]; then
+          ver="${VITE_PLUS_VERSION#"${VITE_PLUS_VERSION%%[![:space:]]*}"}"
+          ver="${ver%"${ver##*[![:space:]]}"}"
+          ver="${ver#v}"
+          if [[ ! "$ver" =~ ^[0-9]+\.[0-9]+\.[0-9]+([.-][A-Za-z0-9.]+)?$ ]]; then
             echo "::error::Invalid vite-plus-version '$VITE_PLUS_VERSION' - expected semver."
             exit 1
           fi
+          # The python below reads VITE_PLUS_VERSION. Keep the trimmed form.
+          export VITE_PLUS_VERSION="$ver"
           python3 - <<'DETECT' >> "$GITHUB_OUTPUT"
           import json, os
           job = os.environ["JOB"]
@@ -464,7 +502,7 @@ jobs:
                       break
           print("script=%s" % script)
           DETECT
-      - uses: voidzero-dev/setup-vp@cab1ab9eaff52d4857875f4f2c016e36af8f2c76  # v1.22.0
+      - uses: voidzero-dev/setup-vp@12ac3887d08942687c0a9b09c59b320aacd7bf11  # v1.22.1
         id: setup
         if: ${{ steps.detect.outputs.js == 'true' }}
         continue-on-error: ${{ !inputs.enforce }}
@@ -546,7 +584,7 @@ jobs:
           VITE_PLUS_VERSION: ${{ inputs.vite-plus-version }}
         shell: bash
         run: *detect
-      - uses: voidzero-dev/setup-vp@cab1ab9eaff52d4857875f4f2c016e36af8f2c76  # v1.22.0
+      - uses: voidzero-dev/setup-vp@12ac3887d08942687c0a9b09c59b320aacd7bf11  # v1.22.1
         id: setup
         if: ${{ steps.detect.outputs.js == 'true' }}
         continue-on-error: ${{ !inputs.enforce }}
@@ -605,7 +643,7 @@ jobs:
         if: ${{ steps.detect.outputs.js == 'true' && steps.detect.outputs.script == '' }}
         shell: bash
         run: echo "::notice::No 'ci:build' or 'build' script in package.json; nothing to build. Passing."
-      - uses: voidzero-dev/setup-vp@cab1ab9eaff52d4857875f4f2c016e36af8f2c76  # v1.22.0
+      - uses: voidzero-dev/setup-vp@12ac3887d08942687c0a9b09c59b320aacd7bf11  # v1.22.1
         id: setup
         if: ${{ steps.detect.outputs.js == 'true' && steps.detect.outputs.script != '' }}
         continue-on-error: ${{ !inputs.enforce }}
