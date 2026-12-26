@@ -15,8 +15,9 @@
 
 ## Linked issue(s)
 
-<!-- Use "Closes #123" to auto-close an issue on merge. Use "Refs #123"
-     for related-but-not-closing issues. Remove this section if N/A. -->
+<!-- Every PR names the issue it serves, opened before the work started.
+     Use "Closes #n" when this merge completes it, or "Refs #n" when it
+     covers only part of it. For a typo: "No issue: typo". -->
 
 Closes #
 
