@@ -106,7 +106,7 @@ The Mukoko app repositories (`mukoko-news`, `mukoko-news-gateway`,
   pull request and requires the five lint checks — see the
   [reusable workflows](https://github.com/nyuchi/.github/tree/main/.github/workflows)
   that power it.
-- **Only a minor or a major goes live.** Every merge to `main` is a
+- **Only a minor or a major puts a site live.** Every merge to `main` is a
   patch, tagged by itself. A minor or a major is made by hand, and that
   is what reaches the live sites. See
   [Versioning](https://docs.nyuchi.com/engineering/contributing/#versioning).
