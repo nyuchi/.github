@@ -1,15 +1,16 @@
 #!/usr/bin/env node
 // The org's versioning policy, in one place.
 //
-//   Merge into `staging`      PATCH  x.y.z -> x.y.(z+1)
-//   Release `staging` -> main MINOR  x.y.z -> x.(y+1).0
-//   Release on `trunk`        PATCH or MINOR, whichever the release holds
-//   MAJOR                     manual only (workflow_dispatch, bump: major)
+//   Merge into the default branch  PATCH  x.y.z -> x.y.(z+1)
+//   MINOR                          a person asks for it (bump: minor)
+//   MAJOR                          manual only (workflow_dispatch, bump: major)
 //
-// `trunk` is the channel of a repo with no `staging` branch: every release is
-// cut from the default branch, and the release tooling (release-please or
-// similar) picks patch or minor from the PR titles it releases. The policy
-// accepts either next version and nothing further ahead.
+// Only a minor or a major goes live (owner, 2026-12-26). `main` and `trunk`
+// are the same channel under two names, so a caller of either gets this rule.
+// Computed with no bump, the next version is the patch. A version written in
+// the repo may be the next patch or the next minor, nothing further ahead:
+// whoever writes the minor is asking for it. `staging` (retired) takes only
+// the patch.
 //
 // There is NO upper limit on MINOR or PATCH: patch 999 is followed by patch
 // 1000, minor 999 by minor 1000 (v0.1000.0 is newer than v0.999.0). Only a MAJOR
@@ -129,9 +130,7 @@ export function compare(a, b) {
 
 /** The bump a channel takes when nobody overrides it. */
 export function defaultBump(channel) {
-  if (channel === "staging") return "patch";
-  if (channel === "main") return "minor";
-  if (channel === "trunk") return "patch";
+  if (["staging", "main", "trunk"].includes(channel)) return "patch";
   throw new UsageError(
     `Unknown channel '${channel}'; expected 'staging', 'main' or 'trunk'.`,
   );
@@ -184,12 +183,8 @@ export function check(
   { channel, allowMajor = false, bump = "" },
 ) {
   // Strict, like everything else: a pre-release or build suffix is refused.
-  // From 0.0.0 (a first release) the rule is the same: 0.0.1 on staging,
-  // 0.1.0 on main, or 1.0.0 with allowMajor; anything else is refused.
-  // One exception: main also takes 0.0.1 from 0.0.0. A repo's first release
-  // PR from staging carries the 0.0.1 its first staging merge wrote; when
-  // that was never tagged (no staging tagger yet), main would otherwise ask
-  // for 0.1.0 while staging pins 0.0.1, and no version passes both.
+  // From 0.0.0 (a first release) the rule is the same: 0.0.1, 0.1.0 (not on
+  // staging), or 1.0.0 with allowMajor; anything else is refused.
   const p = parse(proposed);
   current = current || "0.0.0";
   if (compare(core(p), current) === 0) return "unchanged";
@@ -197,27 +192,18 @@ export function check(
   const major = `${parse(current).major + 1}.0.0`;
   if (allowMajor && core(p) === major) return "next major";
 
-  // On trunk the release holds fixes (patch) or a feature (minor); the
-  // release tooling decides which, so either next version is fine.
-  if (channel === "trunk" && !bump) {
-    for (const kind of ["patch", "minor"]) {
-      if (core(p) === nextVersion(current, { channel, bump: kind })) {
-        return `next ${kind}`;
-      }
-    }
-  }
-
-  // The usual next version for this channel.
-  const allowed = nextVersion(current, { channel, bump, manual: allowMajor });
-  if (core(p) === allowed) return `next ${bump || defaultBump(channel)}`;
-  if (
-    channel === "main" &&
-    !bump &&
-    current === "0.0.0" &&
-    core(p) === "0.0.1"
-  ) {
-    return "the first staging version, 0.0.1";
-  }
+  // With no bump named, the default branch takes the next patch or the next
+  // minor; staging takes its patch.
+  const kinds = bump
+    ? [bump]
+    : channel === "staging"
+      ? ["patch"]
+      : ["patch", "minor"];
+  const allowed = kinds.map((kind) =>
+    nextVersion(current, { channel, bump: kind, manual: allowMajor }),
+  );
+  const at = allowed.indexOf(core(p));
+  if (at !== -1) return `next ${kinds[at]}`;
 
   const hint =
     core(p) === major && !allowMajor
@@ -226,7 +212,7 @@ export function check(
       : "";
   throw new PolicyError(
     `Version ${proposed} is not allowed after ${current} on ${channel}: the ` +
-      `policy allows ${allowed}.${hint}`,
+      `policy allows ${allowed.join(" or ")}.${hint}`,
   );
 }
 
@@ -339,7 +325,7 @@ export function currentVersion(
  *                   its label) or an owner bypass that put it there. A
  *                   manual run with an explicit `bump` overrides that and
  *                   bumps from max(tag, files). Otherwise it bumps from the
- *                   highest tag (0.0.1 / 0.1.0 with none).
+ *                   highest tag (0.0.1 with none).
  *
  * In check mode the current version is currentVersion(): the higher of the
  * highest version tag and `fromFiles`, the version BEFORE the change. A

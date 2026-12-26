@@ -1,17 +1,20 @@
 # Reusable workflow: release a repo that works on its default branch (trunk).
 #
-# Every green merge to the default branch is a release (nyuchi/.github,
-# trunk-based releases): the bump comes from the semantic title of the PR that
-# was merged, and the version is tagged on the merged commit with a GitHub
-# release and generated notes. A merge whose every associated pull request is
+# Every green merge to the default branch is the next PATCH, whatever its PR
+# title says: it is tagged on the merged commit with a GitHub release and
+# generated notes. A MINOR or a MAJOR is made by a person, and only that goes
+# live (owner, 2026-12-26). A merge whose every associated pull request is
 # from dependabot[bot] is skipped (no tag, no release, created=false). A
 # manual workflow_dispatch still releases.
 #
-#   feat: ...            MINOR  x.y.z -> x.(y+1).0
-#   fix:, chore:, ci:,
-#   docs:, build:, ...   PATCH  x.y.z -> x.y.(z+1)
+#   a merge              PATCH  x.y.z -> x.y.(z+1)
+#   run by hand          the bump that was picked: minor -> x.(y+1).0
 #   feat!: / fix!: ...   refused: a breaking change is a MAJOR, made by hand
 #                        (run the caller with workflow_dispatch, bump: major)
+#
+# A minor made here only tags and releases. A site on Vercel makes its minors
+# with reusable-vercel-go-live.yml instead, which also puts them live; its
+# release.yml passes `bump: patch` and has no manual run.
 #
 # The version lives in tags only; nothing is committed back. The tag and the
 # release are pushed with the run's GITHUB_TOKEN, so nothing downstream starts
@@ -28,9 +31,10 @@
 #     workflow_dispatch:
 #       inputs:
 #         bump:
-#           description: "Override the bump: patch, minor or major. Empty decides from the PR title."
-#           type: string
-#           default: ""
+#           description: What to release from main.
+#           type: choice
+#           options: [minor, major, patch]
+#           default: minor
 #   permissions:
 #     contents: read
 #   jobs:
@@ -47,7 +51,7 @@ on:
   workflow_call:
     inputs:
       bump:
-        description: "Override: patch, minor or major (a major needs a manual run). Empty = decide from the PR title."
+        description: "Override: patch, minor or major (a major needs a manual run). Empty = patch."
         type: string
         default: ""
       tag-prefix:
@@ -235,18 +239,15 @@ jobs:
             echo "Bump $OVERRIDE, set by hand."
             exit 0
           fi
-          bump="patch"
           while IFS= read -r title; do
             [ -n "$title" ] || continue
             if [[ "$title" =~ ^[A-Za-z]+(\([^\)]*\))?\!: ]]; then
               echo "::error::\"$title\" is a breaking change, and a major is made by hand. Run this workflow from the Actions tab with bump: major."
               exit 1
-            elif [[ "$title" =~ ^feat(\([^\)]*\))?: ]]; then
-              bump="minor"
             fi
           done <<<"$TITLES"
-          echo "bump=$bump" >> "$GITHUB_OUTPUT"
-          echo "Bump $bump, from the PR title."
+          echo "bump=patch" >> "$GITHUB_OUTPUT"
+          echo "A merge is a patch."
 
       - name: Compute the next version
         id: v
@@ -268,14 +269,23 @@ jobs:
           TAG: ${{ steps.v.outputs.tag }}
           VERSION: ${{ steps.v.outputs.version }}
           CREATE_RELEASE: ${{ inputs.create-release }}
+          BUMP: ${{ steps.bump.outputs.bump }}
+          MANUAL: ${{ github.event_name == 'workflow_dispatch' }}
         run: |
           set -euo pipefail
           remote="https://x-access-token:${GH_TOKEN}@github.com/${GH_REPO}.git"
           head="$(git rev-parse HEAD)"
           # A re-run, or a commit that already has a version: tag nothing.
-          # Annotated tags list their commit on the peeled `^{}` line.
+          # A person's minor or major goes on top of the patch the merge got,
+          # so there only a tag that ends in .0 counts. An annotated tag lists
+          # its commit on the peeled `^{}` line, a lightweight one on its own.
+          taken='.'
+          case "$MANUAL:$BUMP" in true:minor | true:major) taken='[.]0$' ;; esac
           existing="$(git ls-remote --tags "$remote" "refs/tags/${PREFIX}*" \
-            | awk -v h="$head" '$1 == h && $2 ~ /\^\{\}$/ { sub(/^refs\/tags\//, "", $2); sub(/\^\{\}$/, "", $2); print $2; exit }')"
+            | awk -v h="$head" -v t="$taken" '
+                $1 != h { next }
+                { sub(/^refs\/tags\//, "", $2); sub(/\^\{\}$/, "", $2) }
+                $2 ~ t { print $2; exit }')"
           if [ -n "$existing" ]; then
             echo "$head already carries $existing; nothing to tag."
             {

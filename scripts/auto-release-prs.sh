@@ -1,14 +1,15 @@
 #!/usr/bin/env bash
-# Automatic releases: every merge to a repo's default branch is a release.
+# Automatic releases: every merge to a repo's default branch is the next PATCH.
+# A MINOR or a MAJOR is made by a person, and only that goes live (owner,
+# 2026-12-26).
 # Idempotent: safe to re-run.
 #
 # For every repo in the org (not archived, not sandbox-*/archive-*, not
 # opted out with the AUTO_RELEASE=off repository variable, and not tagging its
 # own releases with a main-release.yml or release.yml workflow), the default
 # branch tip is tagged and published as the latest GitHub release when it is
-# not already released. The bump comes from the semantic titles of the PRs
-# merged since the last tag (a `feat` is a MINOR, anything else a PATCH; a
-# breaking `!` title is left for a person to release as a MAJOR). Nothing is
+# not already released. PR titles do not choose the version, except that a
+# breaking `!` title is left for a person to release as a MAJOR. Nothing is
 # needed in the repo itself, so a new repo inherits it. The release is made
 # as the app, so `on: push: tags` publish workflows fire on production
 # releases.
@@ -50,7 +51,7 @@ while [ $# -gt 0 ]; do
       ONLY="$ONLY $1 "
       ;;
     -h | --help)
-      sed -n '2,34p' "$0"
+      sed -n '2,36p' "$0"
       exit 0
       ;;
     *)
@@ -103,11 +104,11 @@ highest_tag() { # repo
     grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | sort -uV | tail -n1
 }
 
-# The bump the PRs merged since the last tag call for: minor when any title
-# is a `feat`, otherwise patch. Prints "minor", "patch", or "breaking <title>"
-# for a breaking change, which a person releases by hand as a MAJOR.
+# The bump for the PRs merged since the last tag: always "patch", or
+# "breaking <title>" for a breaking change, which a person releases by hand as
+# a MAJOR.
 trunk_bump() { # repo, last tag (may be empty), default branch
-  local repo=$1 last=$2 db=$3 shas titles title bump=patch
+  local repo=$1 last=$2 db=$3 shas titles title
   if [ -n "$last" ]; then
     shas=$(gh api "/repos/$ORG/$repo/compare/$last...$db" --jq '.commits[-50:][].sha' 2>/dev/null)
   fi
@@ -120,9 +121,8 @@ trunk_bump() { # repo, last tag (may be empty), default branch
   while IFS= read -r title; do
     [ -n "$title" ] || continue
     if [[ "$title" =~ ^[A-Za-z]+(\([^\)]*\))?\!: ]]; then echo "breaking $title"; return 0; fi
-    if [[ "$title" =~ ^feat(\([^\)]*\))?: ]]; then bump=minor; fi
   done <<<"$titles"
-  echo "$bump"
+  echo patch
 }
 
 # True when this commit is a Dependabot merge. Associated PRs decide when
@@ -201,12 +201,12 @@ trunk_release() { # repo, default branch
       ;;
   esac
   if [ -z "$last" ]; then
-    [ "$bump" = minor ] && tag="v0.1.0" || tag="v0.0.1"
+    tag="v0.0.1"
   else
     major=${last#v}; major=${major%%.*}
     minor=${last#v*.}; minor=${minor%%.*}
     patch=${last##*.}
-    if [ "$bump" = minor ]; then tag="v${major}.$((minor + 1)).0"; else tag="v${major}.${minor}.$((patch + 1))"; fi
+    tag="v${major}.${minor}.$((patch + 1))"
   fi
   act "release $tag at $db ($bump, tag + latest GitHub release)"
   wr gh release create -R "$ORG/$repo" "$tag" --target "$sha" --latest \

@@ -1,0 +1,272 @@
+# Reusable workflow: put a minor or a major release live on Vercel.
+#
+# The org rule (owner, 2026-12-26): a merge to main is a PATCH, tagged by
+# itself and built once by Vercel at its own address, not live. A MINOR or a
+# MAJOR is made by a person, and only that goes live. This does the second
+# half: it makes the release on a manual run, or takes the vX.Y.0 tag a person
+# published, and points the live domains at it.
+#
+# It uses the build Vercel already made for the released commit, so nothing is
+# built twice. A commit with no finished build is built once here. A failed
+# build leaves the live site as it is, and a run is green only when every live
+# domain of every project serves the release.
+#
+# Caller (.github/workflows/go-live.yml in each repo with a Vercel project),
+# pinned to a commit like every org workflow:
+#
+#   name: Go live
+#   on:
+#     push:
+#       tags: ['v[0-9]*.[0-9]*.0']
+#     workflow_dispatch:
+#       inputs:
+#         bump:
+#           description: What to release from main and put live.
+#           type: choice
+#           options: [minor, major]
+#           default: minor
+#   permissions:
+#     contents: read
+#   jobs:
+#     go-live:
+#       permissions:
+#         contents: write
+#       uses: nyuchi/.github/.github/workflows/reusable-vercel-go-live.yml@<40-hex>  # vX.Y.Z
+#       with:
+#         projects: my-vercel-project
+#         bump: ${{ inputs.bump || '' }}
+#       secrets:
+#         vercel-token: ${{ secrets.VERCEL_TOKEN }}
+#
+# Set up each Vercel project in this order:
+#
+#   1. Merge go-live.yml, with the VERCEL_TOKEN secret in place.
+#   2. Turn "Auto-assign Custom Production Domains" off. Before step 1 that
+#      would leave the site with no way to go live.
+#
+# The tag this makes is pushed with GITHUB_TOKEN, so it starts no other
+# workflow; a caller that publishes on a tag chains a job on the `tag` output.
+name: Reusable / Vercel go live
+
+on:
+  workflow_call:
+    inputs:
+      projects:
+        description: Vercel project names, separated by spaces.
+        type: string
+        required: true
+      bump:
+        description: minor or major on a manual run; empty on a tag push.
+        type: string
+        default: ""
+      publish-release:
+        description: >-
+          On a manual run, publish the GitHub release with generated notes.
+          false pushes the tag only, for a caller that publishes its own.
+        type: boolean
+        default: true
+      team:
+        description: Vercel team slug.
+        type: string
+        default: nyuchi
+    outputs:
+      tag:
+        description: The tag that went live.
+        value: ${{ jobs.go-live.outputs.tag }}
+    secrets:
+      vercel-token:
+        description: A Vercel token that can deploy to the team.
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  release:
+    name: Tag the release
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    # Shared with reusable-trunk-release.yml: a merge and a person never
+    # compute the same version.
+    concurrency:
+      group: version-tag-${{ github.repository }}
+      cancel-in-progress: false
+    permissions:
+      contents: write
+    outputs:
+      tag: ${{ steps.version.outputs.tag }}
+    steps:
+      - name: A minor or a major, from main
+        env:
+          BUMP: ${{ inputs.bump }}
+          REF: ${{ github.ref }}
+          MAIN: refs/heads/${{ github.event.repository.default_branch }}
+        run: |
+          case "$BUMP" in
+            minor | major) ;;
+            *) echo "::error::Only a minor or a major goes live, not '$BUMP'."; exit 1 ;;
+          esac
+          if [ "$REF" != "$MAIN" ]; then
+            echo "::error::Run this from ${MAIN#refs/heads/}, not $REF."
+            exit 1
+          fi
+      - name: Compute the version (org versioning policy)
+        id: version
+        uses: nyuchi/.github/.github/actions/next-version@47bfa5e30d9710db9af02b266b5370c461732a35  # v0.55.0
+        with:
+          channel: trunk
+          bump: ${{ inputs.bump }}
+          manual: ${{ github.event_name == 'workflow_dispatch' }}
+      - name: Publish it
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ steps.version.outputs.tag }}
+          PUBLISH: ${{ inputs.publish-release }}
+        run: |
+          if [ "$PUBLISH" = true ]; then
+            gh release create "$TAG" --target "$GITHUB_SHA" --title "$TAG" --generate-notes --latest
+          else
+            gh api "repos/$GH_REPO/git/refs" -f ref="refs/tags/$TAG" -f sha="$GITHUB_SHA" --silent
+          fi
+
+  go-live:
+    name: Go live on Vercel
+    needs: release
+    if: ${{ !cancelled() && (github.event_name != 'workflow_dispatch' || needs.release.result == 'success') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    concurrency:
+      group: vercel-go-live-${{ github.repository }}
+      cancel-in-progress: false
+    outputs:
+      tag: ${{ steps.check.outputs.tag }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      # The caller's tag filter also lets v1.0.0-rc.0 through, and a tag can
+      # sit on any branch.
+      - name: Only a minor or a major, on main
+        id: check
+        env:
+          TAG: ${{ needs.release.outputs.tag || github.ref_name }}
+          MAIN: ${{ github.event.repository.default_branch }}
+        run: |
+          if [[ ! "$TAG" =~ ^v[0-9]+\.[0-9]+\.0$ ]]; then
+            echo "::error::$TAG is not a minor or a major release (vX.Y.0), so it does not go live."
+            exit 1
+          fi
+          if ! git merge-base --is-ancestor HEAD "origin/$MAIN"; then
+            echo "::error::$TAG is not on $MAIN, so it does not go live."
+            exit 1
+          fi
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+      # Keep this step's script self-contained: scripts/test-vercel-go-live.sh
+      # extracts it by id and runs it against a fake Vercel.
+      - name: Point the live site at the release
+        id: promote
+        env:
+          VERCEL_TOKEN: ${{ secrets.vercel-token }}
+          VERCEL_TEAM: ${{ inputs.team }}
+          VERCEL_PROJECTS: ${{ inputs.projects }}
+          REPO: ${{ github.repository }}
+          BRANCH: ${{ github.event.repository.default_branch }}
+          SHA: ${{ github.sha }}
+          TAG: ${{ steps.check.outputs.tag }}
+          POLL_SECONDS: "15"
+          BUILD_POLLS: "120"
+          DOMAIN_POLLS: "20"
+        run: |
+          set -euo pipefail
+          if [ -z "$VERCEL_TOKEN" ]; then
+            echo "::error::The VERCEL_TOKEN secret is not set, so nothing can go live from here."
+            exit 1
+          fi
+
+          api() { # METHOD PATH [JSON]
+            local sep='?' out
+            [[ "$2" == *\?* ]] && sep='&'
+            if ! out="$(curl -sS --fail-with-body --max-time 60 -X "$1" \
+              -H "Authorization: Bearer $VERCEL_TOKEN" \
+              -H 'Content-Type: application/json' \
+              ${3:+--data "$3"} \
+              "https://api.vercel.com$2${sep}slug=$VERCEL_TEAM")"; then
+              echo "::error::Vercel refused $1 ${2%%\?*}: ${out:0:300}" >&2
+              return 1
+            fi
+            printf '%s' "$out"
+          }
+
+          # The production build of the commit to use: a finished one, else one
+          # under way, else a new one.
+          build_for() { # project name, project id
+            local found
+            found="$(api GET "/v6/deployments?projectId=$2&target=production&sha=$SHA&limit=20" | jq -r '
+              [.deployments[] | {uid, state: (.readyState // .state)}]
+              | (map(select(.state == "READY")) + map(select(.state | IN("QUEUED", "INITIALIZING", "BUILDING"))))
+              | .[0].uid // empty')" || return 1
+            if [ -z "$found" ]; then
+              echo "$1: no build of $SHA to use, starting one." >&2
+              found="$(api POST '/v13/deployments?forceNew=1' "$(jq -n \
+                --arg name "$1" --arg org "${REPO%%/*}" --arg repo "${REPO##*/}" \
+                --arg ref "$BRANCH" --arg sha "$SHA" \
+                '{name: $name, project: $name, target: "production",
+                  gitSource: {type: "github", org: $org, repo: $repo, ref: $ref, sha: $sha}}')" |
+                jq -r '.id // empty')" || return 1
+            fi
+            [ -n "$found" ] && printf '%s' "$found"
+          }
+
+          # The live domains of a project that serve another build.
+          elsewhere() { # project id, deployment id
+            local domains domain at
+            domains="$(api GET "/v9/projects/$1/domains?production=true&redirects=false&limit=100" |
+              jq -er '.domains[] | select(.verified) | .name')" || return 1
+            for domain in $domains; do
+              # A new domain has no build behind it yet, and Vercel answers 404.
+              at="$(api GET "/v4/aliases/$domain?projectId=$1" 2> /dev/null | jq -r '.deploymentId // empty')" || at=''
+              [ "$at" = "$2" ] || echo "$domain"
+            done
+          }
+
+          go_live() { # project name
+            local project="$1" project_id build state='' left='' i
+            project_id="$(api GET "/v9/projects/$project" | jq -er '.id')" || return 1
+            build="$(build_for "$project" "$project_id")" || return 1
+
+            for ((i = 0; i < BUILD_POLLS; i++)); do
+              state="$(api GET "/v13/deployments/$build" | jq -r '.readyState')" || return 1
+              case "$state" in READY | ERROR | CANCELED | BLOCKED) break ;; esac
+              sleep "$POLL_SECONDS"
+            done
+            if [ "$state" != READY ]; then
+              echo "::error::$project: the build of $TAG did not finish ($state), so the live site was left as it is."
+              return 1
+            fi
+
+            left="$(elsewhere "$project_id" "$build")" || return 1
+            if [ -z "$left" ]; then
+              echo "$project: $TAG is already live."
+              return 0
+            fi
+            api POST "/v10/projects/$project_id/promote/$build" '{}' > /dev/null || return 1
+            for ((i = 0; i < DOMAIN_POLLS; i++)); do
+              left="$(elsewhere "$project_id" "$build")" || return 1
+              [ -n "$left" ] || break
+              sleep "$POLL_SECONDS"
+            done
+            if [ -n "$left" ]; then
+              echo "::error::$project: still not serving $TAG: ${left//$'\n'/ }"
+              return 1
+            fi
+            echo "$project: $TAG is live." | tee -a "$GITHUB_STEP_SUMMARY"
+          }
+
+          failed=0
+          for project in $VERCEL_PROJECTS; do
+            go_live "$project" || failed=1
+          done
+          exit "$failed"

@@ -1,8 +1,12 @@
 # Composite action: the org's versioning policy.
 #
-#   Merge into `staging`       PATCH  x.y.z -> x.y.(z+1)
-#   Release `staging` -> main  MINOR  x.y.z -> x.(y+1).0
-#   MAJOR                      manual only: workflow_dispatch with bump: major
+#   Merge into the default branch  PATCH  x.y.z -> x.y.(z+1)
+#   MINOR                          a person asks for it: bump: minor
+#   MAJOR                          manual only: workflow_dispatch, bump: major
+#
+# Only a minor or a major goes live (owner, 2026-12-26). `main` and `trunk`
+# are the same channel; a version written in the repo may be the next patch or
+# the next minor.
 #
 # Minor and patch have no upper limit: patch 999 is followed by patch 1000,
 # minor 999 by minor 1000. Only a major is manual, and the major segment stays
@@ -54,7 +58,7 @@ description: Compute or check the next version under the org versioning policy.
 
 inputs:
   channel:
-    description: "'staging' (patch) or 'main' (minor)."
+    description: "'main' or 'trunk', the same thing: the default branch."
     required: true
   bump:
     description: "Override: patch, minor or major. Empty takes the channel's default."
