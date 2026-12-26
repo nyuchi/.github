@@ -13,7 +13,8 @@ The full guide lives in Nyuchi Docs:
 
 ## Quick start
 
-1. **Open an issue** (use the issue forms) for anything bigger than a typo.
+1. **Find or open an issue** before you start, for anything bigger than a
+   typo. Search the open and closed ones first.
 2. **Branch** (members) or **fork** (everyone else) and make the change.
 3. **Open a pull request** with a [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/)
    title, signed commits and a DCO sign-off. Green CI and resolved review
@@ -47,8 +48,20 @@ example `fix/auth-refresh-token`. Details:
 ## Pull requests
 
 Rebase onto the latest default branch, run the repo's local checks, keep the
-PR small, explain the why and link the issue (`Closes #123`). Fill in the
+PR small and explain the why. Fill in the
 PR template honestly. Squash or rebase merge only, linear history.
+
+## Issues
+
+Every piece of work, whatever its size, has an issue in the repo that owns
+it, opened **before the work starts**, and every PR is tied to its issue. Use
+`Closes #123` when the merge completes the issue and `Refs #123` when the PR
+covers only part of it. Something else you find along the way gets its own
+issue. `No issue: <reason>` is for a typo only, and bot PRs are exempt. A
+security vulnerability never goes in a public issue: see
+[Security policy](https://github.com/nyuchi/.github/blob/main/SECURITY.md).
+Details:
+[Engineering guide: every piece of work has an issue](https://docs.nyuchi.com/engineering/guide/#every-piece-of-work-has-an-issue).
 
 ## Versioning
 

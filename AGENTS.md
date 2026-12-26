@@ -14,6 +14,10 @@ Read the repository's `README.md`, its `CONTRIBUTING.md` and this file
 before you change anything. Repo-level rules win over org-level rules where
 they conflict.
 
+**Every piece of work has an issue.** Before you start, search the repo's
+issues and open PRs, and open an issue if none fits. Name it in the PR:
+`Closes #n` when the merge completes it, `Refs #n` when it covers part of it.
+
 ## What a repository's own AGENTS.md holds
 
 Every repository carries a short `AGENTS.md` of its own: how to build and

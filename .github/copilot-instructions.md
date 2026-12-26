@@ -25,7 +25,9 @@ bits the Copilot product most often gets wrong.
    invent a `Signed-off-by:` trailer. See
    [`CONTRIBUTING.md` § Signed commits](../CONTRIBUTING.md#signed-commits-required)
    and [`CONTRIBUTING.md` § Developer Certificate of Origin (DCO)](../CONTRIBUTING.md#developer-certificate-of-origin-dco).
-4. **Branch names:** `copilot/<short-kebab-description>`,
+4. **Every piece of work has an issue.** Find or open one before you
+   start, and name it in the PR: `Closes #n` or `Refs #n`.
+5. **Branch names:** `copilot/<short-kebab-description>`,
    lowercase, under 50 characters. Other reserved prefixes are
    listed in [`AGENTS.md`](../AGENTS.md).
 
