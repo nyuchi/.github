@@ -51,6 +51,13 @@ Rebase onto the latest default branch, run the repo's local checks, keep the
 PR small and explain the why. Fill in the
 PR template honestly. Squash or rebase merge only, linear history.
 
+A PR is merged as soon as it is ready, without waiting for the owner: it names
+its issue, it is up to date with `main`, every check is green and every review
+comment is dealt with. Only a major version waits. An older branch never
+removes a newer feature or breaks newer code or setup, so whoever merges first
+reads what the PR takes away from the current `main`. Details:
+[Engineering guide: merging](https://docs.nyuchi.com/engineering/guide/#merging-without-waiting-and-without-regressions).
+
 ## Issues
 
 Every piece of work, whatever its size, has an issue in the repo that owns
