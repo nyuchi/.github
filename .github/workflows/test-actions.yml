@@ -1,8 +1,8 @@
 # Tests for the composite actions in .github/actions/, and for the bump logic in
 # reusable-trunk-release.yml.
 #
-# next-version holds the org's versioning policy (patch on staging, minor on
-# main, major by hand, no minor/patch cap), and read-version.mjs beside it reads a
+# next-version holds the org's versioning policy (a merge is a patch, a minor
+# or a major by hand, no minor/patch cap), and read-version.mjs beside it reads a
 # repo's version from package.json, Cargo.toml, pyproject.toml or VERSION;
 # their tests run on Node's built-in runner, with no install step.
 # version-fixtures.test.mjs feeds every entry of version-fixtures.json (the
@@ -22,9 +22,15 @@
 # Same pins as reusable-vite-plus.yml and reusable-lint.yml.
 #
 # trunk-release-bump extracts the "Decide the bump" step's script from
-# reusable-trunk-release.yml and runs it on sample PR titles: feat is a minor,
-# everything else a patch, a breaking change is refused, and a manual override
-# wins.
+# reusable-trunk-release.yml and runs it on sample PR titles: every title is a
+# patch, a breaking change is refused, and a manual override wins.
+#
+# release-tags runs the tagging steps and auto-release-prs.sh against a scratch
+# remote: one patch per merge, and a person's minor or major on top of it.
+#
+# vercel-go-live runs reusable-vercel-go-live.yml's scripts against a fake
+# Vercel: only a minor or a major on main goes live, a failed build leaves the
+# live site alone, and a run is green only when every live domain moved.
 #
 # dependabot-skip extracts the "Skip Dependabot merges" step and runs it
 # against a fake gh: Dependabot-only merges skip with created=false, mixed or
@@ -41,12 +47,15 @@ on:
       - ".github/actions/**"
       - ".github/workflows/reusable-trunk-release.yml"
       - ".github/workflows/reusable-auto-tag.yml"
+      - ".github/workflows/reusable-vercel-go-live.yml"
       - ".github/workflows/main-release.yml"
       - ".github/workflows/auto-release.yml"
       - ".github/workflows/release-version-check.yml"
       - ".github/workflows/test-actions.yml"
       - "scripts/auto-release-prs.sh"
       - "scripts/test-dependabot-skip.sh"
+      - "scripts/test-release-tags.sh"
+      - "scripts/test-vercel-go-live.sh"
   push:
     branches: [main]
     paths:
@@ -55,12 +64,15 @@ on:
       - ".github/actions/**"
       - ".github/workflows/reusable-trunk-release.yml"
       - ".github/workflows/reusable-auto-tag.yml"
+      - ".github/workflows/reusable-vercel-go-live.yml"
       - ".github/workflows/main-release.yml"
       - ".github/workflows/auto-release.yml"
       - ".github/workflows/release-version-check.yml"
       - ".github/workflows/test-actions.yml"
       - "scripts/auto-release-prs.sh"
       - "scripts/test-dependabot-skip.sh"
+      - "scripts/test-release-tags.sh"
+      - "scripts/test-vercel-go-live.sh"
   workflow_dispatch:
 
 permissions:
@@ -89,7 +101,7 @@ jobs:
         id: next
         uses: ./.github/actions/next-version
         with:
-          channel: staging
+          channel: main
       - name: The action checks a proposed version
         uses: ./.github/actions/next-version
         with:
@@ -100,7 +112,7 @@ jobs:
         env:
           CURRENT: ${{ steps.next.outputs.current }}
           VERSION: ${{ steps.next.outputs.version }}
-        run: echo "Tags say $CURRENT; the next staging version is $VERSION."
+        run: echo "Tags say $CURRENT; the next version is $VERSION."
 
   release-version-check:
     name: release-version-check
@@ -267,7 +279,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           persist-credentials: false
-      - name: The bump follows the PR title
+      - name: Every merge is a patch
         run: |
           set -euo pipefail
           script="$RUNNER_TEMP/bump.sh"
@@ -300,14 +312,14 @@ jobs:
           expect patch "docs: explain the flow" "" "docs is a patch"
           expect patch "Update README" "" "a title that is not conventional is a patch"
           expect patch "" "" "no title is a patch"
-          expect minor "feat: add the export button" "" "feat is a minor"
-          expect minor "feat(api): add the export endpoint" "" "a scoped feat is a minor"
-          expect minor $'fix: a\nfeat: b' "" "one feat among fixes makes a minor"
+          expect patch "feat: add the export button" "" "feat is a patch"
+          expect patch "feat(api): add the export endpoint" "" "a scoped feat is a patch"
+          expect fail $'fix: a\nfeat!: b' "" "one breaking title among fixes is refused"
           expect fail "feat!: drop the old API" "" "a breaking feat is refused"
           expect fail "fix(api)!: change the response shape" "" "a scoped breaking fix is refused"
           expect minor "fix: a patch" minor "an override of minor wins"
           expect major "fix: a patch" major "an override of major wins"
-          expect patch "feat: a feature" patch "an override of patch wins"
+          expect minor "feat: a feature" minor "a minor asked for on a feature"
           exit "$fails"
 
   dependabot-skip:
@@ -320,3 +332,25 @@ jobs:
           persist-credentials: false
       - name: Dependabot merges skip the tag and the release
         run: bash scripts/test-dependabot-skip.sh
+
+  release-tags:
+    name: release tags
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - name: One patch per merge, a minor or a major by hand
+        run: bash scripts/test-release-tags.sh
+
+  vercel-go-live:
+    name: vercel go live
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Only a minor or a major goes live, against a fake Vercel
+        run: bash scripts/test-vercel-go-live.sh

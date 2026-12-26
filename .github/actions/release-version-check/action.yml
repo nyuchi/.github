@@ -3,8 +3,8 @@
 # .github/workflows/release-version-check.yml (nyuchi/.github#90), kept here
 # so that workflow stays a thin wrapper.
 #
-#   Into `staging`               PATCH  x.y.z -> x.y.(z+1)
-#   Into the default branch      MINOR  x.y.z -> x.(y+1).0
+#   Into the default branch      PATCH or MINOR, whichever the PR writes
+#   Into any other branch        PATCH  x.y.z -> x.y.(z+1)
 #   MAJOR                        only with the `semver:major` label
 #
 # The policy itself is next-version.mjs (nyuchi/.github#80), called here as
@@ -52,9 +52,8 @@
 # the current version is the higher of the highest version tag (a tag named
 # exactly <prefix><strict version>) and the version the files already write,
 # so files ahead of the tags never deadlock the repo; with neither, a first
-# release from 0.0.0 (0.0.1 on staging, 0.1.0 on main, or 1.0.0 with the
-# label; main also takes 0.0.1, the version a first staging merge writes,
-# so an untagged first release PR from staging cannot deadlock). With the default prefix, a repo with tags but no version tag
+# release from 0.0.0 (0.0.1, or 0.1.0 into the default branch, or 1.0.0 with
+# the label). With the default prefix, a repo with tags but no version tag
 # (another scheme, pre-releases only) cannot be verified, so a PR that
 # writes or changes a version there is refused; with another prefix (a
 # monorepo component), other tags are ignored. A version equal to the
@@ -68,9 +67,8 @@
 # or refuses with a reason, and `strict` echoes the version it was given. A
 # missing or malformed answer is a hard error.
 #
-# The channel is `main` when the base is the repo's default branch and
-# `staging` for any other base. A default-branch base in a repo that has no
-# `staging` branch is `trunk`: the next patch or the next minor is allowed.
+# The channel is `main` when the base is the repo's default branch (the next
+# patch or the next minor is allowed) and `staging` for any other base.
 #
 # The `semver:major` label is read from the PR through the API when the job
 # runs, not from the event payload, so adding the label and pressing
@@ -165,15 +163,6 @@ runs:
         channel=staging
         if [ "$BASE_REF" = "$DEFAULT_BRANCH" ]; then
           channel=main
-          # A repo with no staging branch releases from the default branch
-          # (trunk): the next patch or the next minor is allowed. Only a
-          # definite "not found" counts; any other failure keeps `main`, the
-          # stricter rule.
-          if st_out="$(gh api "repos/$REPO/branches/staging" 2>&1)"; then
-            :
-          elif grep -q 'HTTP 404' <<<"$st_out"; then
-            channel=trunk
-          fi
         fi
 
         # The label is read now, not from the event, so a re-run sees it. A

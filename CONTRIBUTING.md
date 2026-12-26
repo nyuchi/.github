@@ -52,8 +52,13 @@ PR template honestly. Squash or rebase merge only, linear history.
 
 ## Versioning
 
-Trunk-based, `main` only. A merge titled `fix:`, `chore:`, `docs:` or `ci:`
-is a patch, `feat:` is a minor, and a major is made by hand by the owner.
+Trunk-based, `main` only. Every merge is a patch, tagged by itself, whatever
+its title. A minor or a major is made by hand by the owner, and **only a minor
+or a major puts a site live**. On Vercel a pull request gets no build and a
+patch is built once, at its own address; to look at one pull request, put
+`[preview]` in its last commit message. An urgent fix goes live as a minor.
+Packages and servers ship as before: a patch publishes like any version.
+Agents never make a minor or a major unless the owner asks for that release.
 Rules: [Contributing: versioning](https://docs.nyuchi.com/engineering/contributing/#versioning).
 
 ## Licensing, security and governance

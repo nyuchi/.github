@@ -24,21 +24,29 @@ import {
 
 const staging = { channel: "staging" };
 const main = { channel: "main" };
+const minor = { ...main, bump: "minor", manual: true };
 
 test("a merge into staging bumps the patch", () => {
   assert.equal(nextVersion("0.27.0", staging), "0.27.1");
   assert.equal(nextVersion("0.27.41", staging), "0.27.42");
 });
 
-test("a release to main bumps the minor and resets the patch", () => {
-  assert.equal(nextVersion("0.27.0", main), "0.28.0");
-  assert.equal(nextVersion("0.27.13", main), "0.28.0");
-  assert.equal(nextVersion("4.0.1", main), "4.1.0");
+test("a merge to main bumps the patch", () => {
+  assert.equal(nextVersion("0.27.0", main), "0.27.1");
+  assert.equal(nextVersion("0.27.13", main), "0.27.14");
+  assert.equal(nextVersion("4.0.1", main), "4.0.2");
+});
+
+test("a minor is asked for, and resets the patch", () => {
+  assert.equal(nextVersion("0.27.0", minor), "0.28.0");
+  assert.equal(nextVersion("0.27.13", minor), "0.28.0");
+  assert.equal(nextVersion("4.0.1", minor), "4.1.0");
 });
 
 test("no tags yet starts from 0.0.0", () => {
   assert.equal(nextVersion("", staging), "0.0.1");
-  assert.equal(nextVersion("", main), "0.1.0");
+  assert.equal(nextVersion("", main), "0.0.1");
+  assert.equal(nextVersion("", minor), "0.1.0");
 });
 
 test("patch has no upper limit: 999 is followed by 1000", () => {
@@ -51,10 +59,10 @@ test("patch has no upper limit: 999 is followed by 1000", () => {
 });
 
 test("minor has no upper limit: 999 is followed by 1000", () => {
-  assert.equal(nextVersion("0.998.4", main), "0.999.0");
-  assert.equal(nextVersion("0.999.4", main), "0.1000.0");
-  assert.equal(nextVersion("0.1000.7", main), "0.1001.0");
-  assert.equal(nextVersion("3.999.999", main), "3.1000.0");
+  assert.equal(nextVersion("0.998.4", minor), "0.999.0");
+  assert.equal(nextVersion("0.999.4", minor), "0.1000.0");
+  assert.equal(nextVersion("0.1000.7", minor), "0.1001.0");
+  assert.equal(nextVersion("3.999.999", minor), "3.1000.0");
 });
 
 test("versions compare as numbers, not as text or fixed-width fields", () => {
@@ -117,9 +125,13 @@ test("a manual override picks the bump", () => {
 test("check accepts the next version and refuses others", () => {
   assert.equal(check("0.27.3", "0.28.0", main), "next minor");
   assert.equal(check("0.27.3", "0.27.3", main), "unchanged");
-  assert.throws(() => check("", "3.1.4", main), /allows 0.1.0/);
+  assert.throws(() => check("", "3.1.4", main), /allows 0.0.1 or 0.1.0/);
   assert.equal(check("", "0.1.0", main), "next minor");
-  assert.throws(() => check("0.27.0", "0.27.1", main), /allows 0.28.0/);
+  assert.equal(check("0.27.0", "0.27.1", main), "next patch");
+  assert.throws(
+    () => check("0.27.0", "0.27.2", main),
+    /allows 0.27.1 or 0.28.0/,
+  );
   assert.throws(() => check("0.27.0", "0.29.0", main), PolicyError);
   assert.throws(() => check("0.27.0", "1.0.0", main), /bump: major/);
   assert.equal(
@@ -130,9 +142,8 @@ test("check accepts the next version and refuses others", () => {
     check("0.999.0", "1.0.0", { ...main, allowMajor: true }),
     "next major",
   );
-  // no cap: minor 999 -> 1000 is the next minor, and a patch bump on main is refused
+  // no cap: minor 999 -> 1000 is the next minor
   assert.equal(check("0.999.0", "0.1000.0", main), "next minor");
-  assert.throws(() => check("0.999.0", "0.999.1", main), /allows 0.1000.0/);
   // a jump to a major is still never automatic
   assert.throws(() => check("0.999.0", "1.0.0", main), /bump: major/);
   assert.equal(check("0.27.999", "0.27.1000", staging), "next patch");
@@ -232,24 +243,20 @@ test("from 0.0.0 the rule is the same: 0.0.1, 0.1.0 or 1.0.0", () => {
     check("0.0.0", "1.0.0", { ...staging, allowMajor: true }),
     "next major",
   );
-  // A first release PR from staging carries 0.0.1: main takes it too.
-  assert.equal(
-    check("0.0.0", "0.0.1", main),
-    "the first staging version, 0.0.1",
-  );
-  // Only from 0.0.0, and not with an explicit bump.
-  assert.throws(() => check("0.1.0", "0.0.2", main), /allows 0.2.0/);
+  assert.equal(check("0.0.0", "0.0.1", main), "next patch");
+  // Never below the current version, and an explicit bump is exact.
+  assert.throws(() => check("0.1.0", "0.0.2", main), /allows 0.1.1 or 0.2.0/);
   assert.throws(
     () => check("0.0.0", "0.0.1", { ...main, bump: "minor" }),
     /allows 0.1.0/,
   );
   for (const bad of ["5.0.0", "0.2.0", "1.0.0", "0.1.1", "0.0.2", "3.1.4"]) {
-    assert.throws(() => check("0.0.0", bad, main), /allows 0.1.0/, bad);
+    assert.throws(() => check("0.0.0", bad, main), /or 0.1.0/, bad);
   }
   assert.throws(() => check("0.0.0", "0.1.0", staging), /allows 0.0.1/);
   assert.throws(
     () => check("0.0.0", "2.0.0", { ...main, allowMajor: true }),
-    /allows 0.1.0/,
+    /or 0.1.0/,
   );
 });
 
@@ -425,7 +432,7 @@ test("decide: a custom prefix ignores everything but its own version tags", () =
     );
     assert.equal(
       decide(refs, { mode: "compute", channel: "main", prefix }).version,
-      "0.1.0",
+      "0.0.1",
     );
   }
   // "" counts bare version tags.
@@ -482,7 +489,8 @@ test("decide: compute mode", () => {
   const t = (...v) => v.map((x) => `refs/tags/${x}`);
   const d = (refs, o) => decide(refs, { mode: "compute", ...o });
   assert.equal(d(t("v0.27.3"), staging).version, "0.27.4");
-  assert.equal(d(t("v0.27.3"), main).version, "0.28.0");
+  assert.equal(d(t("v0.27.3"), main).version, "0.27.4");
+  assert.equal(d(t("v0.27.3"), minor).version, "0.28.0");
   assert.equal(d([], staging).version, "0.0.1");
   assert.match(d([], staging).reason, /^first release/);
   // Files ahead of the tags: exactly the version they announce (they
@@ -505,11 +513,11 @@ test("decide: compute mode", () => {
   // Files at or behind the tags: bump from the highest tag.
   assert.equal(
     d(t("v0.28.0"), { ...main, fromFiles: "0.28.0" }).version,
-    "0.29.0",
+    "0.28.1",
   );
   assert.equal(
     d(t("v0.28.0"), { ...main, fromFiles: "0.20.0" }).version,
-    "0.29.0",
+    "0.28.1",
   );
   // No version tag: the files' own version, the release they announce.
   assert.equal(d([], { ...staging, fromFiles: "0.1.0" }).version, "0.1.0");
@@ -569,7 +577,7 @@ test("decide: compute mode", () => {
     "0.28.6",
   );
   // A custom prefix ignores the rest.
-  assert.equal(d(t("v9.0.0"), { ...main, prefix: "web-v" }).version, "0.1.0");
+  assert.equal(d(t("v9.0.0"), { ...main, prefix: "web-v" }).version, "0.0.1");
   // A major only on a manual run.
   assert.throws(() => d(t("v0.27.3"), { ...main, bump: "major" }), /by hand/);
   assert.equal(
@@ -691,6 +699,8 @@ test("CLI exit codes: 0 an answer, 2 the policy says no, 1 a bad call", () => {
     "compute",
     "--channel",
     "main",
+    "--bump",
+    "minor",
   );
   // v0.999.0 is followed by v0.1000.0: there is no cap
   assert.equal(r.status, 0);
@@ -772,7 +782,7 @@ test("CLI exit codes: 0 an answer, 2 the policy says no, 1 a bad call", () => {
   assert.equal(r.status, 0);
   assert.equal(
     r.stdout.trim(),
-    "ok 0.2.0 0.1.0 next minor (current: the highest tag --x0.1.0)",
+    "ok 0.1.1 0.1.0 next patch (current: the highest tag --x0.1.0)",
   );
   // A value that starts with -- is never taken as a value.
   r = run("", "next", "--current", "--channel", "main");
@@ -891,7 +901,7 @@ test("the CLI prints the version and fails with a message", () => {
       "--manual",
       "false",
     ),
-    "1.3.0",
+    "1.2.4",
   );
   assert.equal(
     run(
@@ -985,7 +995,7 @@ test("the CLI prints the version and fails with a message", () => {
           encoding: "utf8",
         },
       ).trim(),
-      "1.3.0",
+      "1.2.4",
     );
   } finally {
     rmSync(dir, { recursive: true, force: true });
@@ -997,11 +1007,20 @@ test("the CLI prints the version and fails with a message", () => {
     }).trim(),
     "tagged 1.0.10",
   );
-  // no cap: 1.999.0 on main is followed by 1.1000.0
+  // no cap: the minor after 1.999.0 is 1.1000.0
   assert.equal(
     execFileSync(
       "node",
-      [cli, "next", "--current", "1.999.0", "--channel", "main"],
+      [
+        cli,
+        "next",
+        "--current",
+        "1.999.0",
+        "--channel",
+        "main",
+        "--bump",
+        "minor",
+      ],
       { encoding: "utf8" },
     ).trim(),
     "1.1000.0",
@@ -1056,9 +1075,22 @@ test("trunk: nothing further ahead, and a major only by hand", () => {
   assert.throws(() => check("0.27.3", "0.27.2", trunk), PolicyError);
 });
 
-test("staging and main are unchanged by trunk", () => {
+test("main and trunk are one channel; staging takes only its patch", () => {
+  for (const next of ["0.27.4", "0.28.0", "0.27.5", "0.29.0", "1.0.0"]) {
+    const answer = (channel) => {
+      try {
+        return check("0.27.3", next, channel);
+      } catch (e) {
+        return e.message.replace(channel.channel, "");
+      }
+    };
+    assert.equal(answer(main), answer(trunk), next);
+  }
   assert.throws(() => check("0.27.3", "0.28.0", staging), PolicyError);
-  assert.throws(() => check("0.27.3", "0.27.4", main), PolicyError);
+  assert.throws(
+    () => check("0.27.3", "0.28.0", { channel: "prod" }),
+    UsageError,
+  );
 });
 
 test("decide accepts the trunk channel in check mode", () => {
