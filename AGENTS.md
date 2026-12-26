@@ -18,6 +18,16 @@ they conflict.
 issues and open PRs, and open an issue if none fits. Name it in the PR:
 `Closes #n` when the merge completes it, `Refs #n` when it covers part of it.
 
+**Merge without waiting for the owner.** Merge your PR as soon as it names its
+issue, is up to date with `main`, has every check green and every review
+comment dealt with. Only a major version waits for the owner.
+
+**No regressions.** An older branch or session never removes a newer feature
+or breaks newer code or setup. Merge the current `main` in before you go on
+with older work, and read every line your PR removes before you merge it. The
+details are in the guide:
+[Merging](https://docs.nyuchi.com/engineering/guide/#merging-without-waiting-and-without-regressions).
+
 ## What a repository's own AGENTS.md holds
 
 Every repository carries a short `AGENTS.md` of its own: how to build and
