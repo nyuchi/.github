@@ -1087,6 +1087,10 @@ test("main and trunk are one channel; staging takes only its patch", () => {
     assert.equal(answer(main), answer(trunk), next);
   }
   assert.throws(() => check("0.27.3", "0.28.0", staging), PolicyError);
+  assert.throws(
+    () => check("0.27.3", "0.28.0", { channel: "prod" }),
+    UsageError,
+  );
 });
 
 test("decide accepts the trunk channel in check mode", () => {

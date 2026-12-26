@@ -198,7 +198,7 @@ export function check(
     ? [bump]
     : channel === "staging"
       ? ["patch"]
-      : ["patch", "minor"];
+      : [defaultBump(channel), "minor"];
   const allowed = kinds.map((kind) =>
     nextVersion(current, { channel, bump: kind, manual: allowMajor }),
   );
