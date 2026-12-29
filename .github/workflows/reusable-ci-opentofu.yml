@@ -2,7 +2,7 @@
 #
 # Runs format check, validation, and a plan on every PR.
 # Optionally runs a Trivy IaC security scan (enabled by default).
-# Satisfies the "planned — Terraform IaC" item in ORG_SETTINGS.md §Enforcement.
+# Satisfies the "planned — Terraform IaC" item in the org settings page (https://docs.nyuchi.com/engineering/org-settings/), Enforcement.
 #
 # Call from a caller workflow in a consuming repo:
 #
@@ -132,7 +132,7 @@ jobs:
 
       - name: Upload Trivy IaC SARIF to GitHub Security tab
         if: always()
-        uses: github/codeql-action/upload-sarif@33d7b85da1a04171e211befe2c739303b9a4c066  # v4
+        uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c  # v4
         with:
           sarif_file: trivy-iac.sarif
           category: trivy-iac

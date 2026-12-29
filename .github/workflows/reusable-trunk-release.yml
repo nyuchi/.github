@@ -1,20 +1,25 @@
 # Reusable workflow: release a repo that works on its default branch (trunk).
 #
-# Every green merge to the default branch is a release (nyuchi/.github,
-# trunk-based releases): the bump comes from the semantic title of the PR that
-# was merged, and the version is tagged on the merged commit with a GitHub
-# release and generated notes.
+# Every green merge to the default branch is the next PATCH, whatever its PR
+# title says: it is tagged on the merged commit with a GitHub release and
+# generated notes. A MINOR or a MAJOR is made by a person, and only that goes
+# live (owner, 2026-12-26). A merge whose every associated pull request is
+# from dependabot[bot] is skipped (no tag, no release, created=false). A
+# manual workflow_dispatch still releases.
 #
-#   feat: ...            MINOR  x.y.z -> x.(y+1).0
-#   fix:, chore:, ci:,
-#   docs:, build:, ...   PATCH  x.y.z -> x.y.(z+1)
+#   a merge              PATCH  x.y.z -> x.y.(z+1)
+#   run by hand          the bump that was picked: minor -> x.(y+1).0
 #   feat!: / fix!: ...   refused: a breaking change is a MAJOR, made by hand
 #                        (run the caller with workflow_dispatch, bump: major)
 #
+# A minor made here only tags and releases. A site on Vercel makes its minors
+# with reusable-vercel-go-live.yml instead, which also puts them live; its
+# release.yml passes `bump: patch` and has no manual run.
+#
 # The version lives in tags only; nothing is committed back. The tag and the
 # release are pushed with the run's GITHUB_TOKEN, so nothing downstream starts
-# from the tag push. Use it in a repo with NO `staging` branch; a repo that
-# still has staging keeps staging-version.yml and main-release.yml.
+# from the tag push (the org's auto-release app tags repos that have no
+# release.yml of their own, and its tags do start tag workflows).
 #
 # Caller (.github/workflows/release.yml in the repo), pinned to a commit like
 # every org workflow:
@@ -26,15 +31,17 @@
 #     workflow_dispatch:
 #       inputs:
 #         bump:
-#           description: "Override the bump: patch, minor or major. Empty decides from the PR title."
-#           type: string
-#           default: ""
+#           description: What to release from main.
+#           type: choice
+#           options: [minor, major, patch]
+#           default: minor
 #   permissions:
 #     contents: read
 #   jobs:
 #     release:
 #       permissions:
 #         contents: write
+#         pull-requests: read   # PR title and Dependabot skip; without it the commit is used
 #       uses: nyuchi/.github/.github/workflows/reusable-trunk-release.yml@<40-hex>  # main, <date>
 #       with:
 #         bump: ${{ inputs.bump || '' }}
@@ -44,7 +51,7 @@ on:
   workflow_call:
     inputs:
       bump:
-        description: "Override: patch, minor or major (a major needs a manual run). Empty = decide from the PR title."
+        description: "Override: patch, minor or major (a major needs a manual run). Empty = patch."
         type: string
         default: ""
       tag-prefix:
@@ -67,7 +74,10 @@ on:
         value: ${{ jobs.release.outputs.created }}
 
 # No `permissions:` block: the job runs with what the caller grants
-# (contents: write, to push the tag and create the release).
+# (contents: write, to push the tag and create the release; pull-requests:
+# read, to read the merged PR's title and to skip Dependabot merges. Without
+# the latter the API answers 403 and the commit's own subject line, author
+# and message are used instead).
 
 jobs:
   release:
@@ -81,17 +91,124 @@ jobs:
     outputs:
       version: ${{ steps.push.outputs.version }}
       tag: ${{ steps.push.outputs.tag }}
-      created: ${{ steps.push.outputs.created }}
+      created: ${{ steps.dependabot.outputs.created || steps.push.outputs.created }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           ref: ${{ github.sha }}
           persist-credentials: false
 
+      # Keep this step's script self-contained: test-actions.yml extracts it
+      # by id and runs it against a fake gh. Manual workflow_dispatch never
+      # skips. Associated PRs decide first; a failed or empty lookup falls
+      # back to the commit author, committer, and Dependabot trailers.
+      - name: Skip Dependabot merges
+        id: dependabot
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          SHA: ${{ github.sha }}
+          MANUAL: ${{ github.event_name == 'workflow_dispatch' }}
+        run: |
+          set -euo pipefail
+          emit() {
+            echo "skip=$1" >> "$GITHUB_OUTPUT"
+            if [ "$1" = "true" ]; then
+              echo "created=false" >> "$GITHUB_OUTPUT"
+            fi
+          }
+          if [ "${MANUAL}" = "true" ]; then
+            echo "Manual workflow_dispatch; Dependabot skip does not apply."
+            emit false
+            exit 0
+          fi
+          if [ -z "${SHA:-}" ]; then
+            SHA="$(git rev-parse HEAD)"
+          fi
+
+          is_dependabot_login() {
+            case "$1" in
+              dependabot | 'dependabot[bot]' | 'app/dependabot') return 0 ;;
+              *) return 1 ;;
+            esac
+          }
+          is_dependabot_email() {
+            case "$1" in
+              '49699333+dependabot[bot]@users.noreply.github.com') return 0 ;;
+              'dependabot[bot]@users.noreply.github.com') return 0 ;;
+              *) return 1 ;;
+            esac
+          }
+          skip_yes() {
+            echo "$1"
+            emit true
+            exit 0
+          }
+
+          # Associated PRs decide when the lookup returns any. A 403 (no
+          # pull-requests: read) or an empty list falls through to the commit.
+          pulls_json=""
+          if pulls_json="$(gh api "repos/${GH_REPO}/commits/${SHA}/pulls" 2>/dev/null)" \
+            && printf '%s' "$pulls_json" | jq -e 'type == "array" and length > 0' >/dev/null; then
+            only=true
+            logins="$(printf '%s' "$pulls_json" | jq -r '.[].user.login // empty')"
+            if [ -z "$logins" ]; then
+              only=false
+            fi
+            while IFS= read -r login; do
+              [ -n "$login" ] || continue
+              if ! is_dependabot_login "$login"; then
+                only=false
+                break
+              fi
+            done <<< "$logins"
+            if [ "$only" = true ]; then
+              skip_yes "Every associated pull request is from dependabot[bot]; skipping tag and release."
+            fi
+            echo "Associated pull requests are not Dependabot-only; releasing as usual."
+            emit false
+            exit 0
+          fi
+
+          echo "No associated pull requests from the API; checking commit author, committer and message."
+          author_login="$(gh api "repos/${GH_REPO}/commits/${SHA}" --jq '.author.login // empty' 2>/dev/null || true)"
+          committer_login="$(gh api "repos/${GH_REPO}/commits/${SHA}" --jq '.committer.login // empty' 2>/dev/null || true)"
+          author_name="$(git log -1 --format=%an "$SHA" 2>/dev/null || true)"
+          author_email="$(git log -1 --format=%ae "$SHA" 2>/dev/null || true)"
+          committer_name="$(git log -1 --format=%cn "$SHA" 2>/dev/null || true)"
+          committer_email="$(git log -1 --format=%ce "$SHA" 2>/dev/null || true)"
+          message="$(git log -1 --format=%B "$SHA" 2>/dev/null || true)"
+          if [ -z "$message" ]; then
+            message="$(gh api "repos/${GH_REPO}/commits/${SHA}" --jq '.commit.message // empty' 2>/dev/null || true)"
+          fi
+          if [ -z "$author_name" ]; then
+            author_name="$(gh api "repos/${GH_REPO}/commits/${SHA}" --jq '.commit.author.name // empty' 2>/dev/null || true)"
+            author_email="$(gh api "repos/${GH_REPO}/commits/${SHA}" --jq '.commit.author.email // empty' 2>/dev/null || true)"
+            committer_name="$(gh api "repos/${GH_REPO}/commits/${SHA}" --jq '.commit.committer.name // empty' 2>/dev/null || true)"
+            committer_email="$(gh api "repos/${GH_REPO}/commits/${SHA}" --jq '.commit.committer.email // empty' 2>/dev/null || true)"
+          fi
+
+          if is_dependabot_login "$author_login" || is_dependabot_login "$committer_login" \
+            || is_dependabot_login "$author_name" || is_dependabot_login "$committer_name" \
+            || is_dependabot_email "$author_email" || is_dependabot_email "$committer_email"; then
+            skip_yes "Commit author or committer is dependabot[bot]; skipping tag and release."
+          fi
+
+          # Merge commits name the Dependabot branch; squash commits carry the
+          # bot trailer. Match those, not a human subject that only mentions Dependabot.
+          if printf '%s\n' "$message" | grep -Eq \
+            'dependabot\[bot\]|Merge pull request #[0-9]+ from [^[:space:]]+/dependabot/'; then
+            skip_yes "Commit message or trailer indicates Dependabot; skipping tag and release."
+          fi
+
+          echo "Not a Dependabot merge; releasing as usual."
+          emit false
+
       # The titles of the PRs this commit came in through; a push with no PR
       # (an owner bypass) falls back to the commit's own subject line.
       - name: Read the PR title
         id: titles
+        if: steps.dependabot.outputs.skip != 'true'
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
@@ -110,6 +227,7 @@ jobs:
       # by id and runs it on sample titles.
       - name: Decide the bump
         id: bump
+        if: steps.dependabot.outputs.skip != 'true'
         env:
           TITLES: ${{ steps.titles.outputs.titles }}
           OVERRIDE: ${{ inputs.bump }}
@@ -121,22 +239,20 @@ jobs:
             echo "Bump $OVERRIDE, set by hand."
             exit 0
           fi
-          bump="patch"
           while IFS= read -r title; do
             [ -n "$title" ] || continue
             if [[ "$title" =~ ^[A-Za-z]+(\([^\)]*\))?\!: ]]; then
               echo "::error::\"$title\" is a breaking change, and a major is made by hand. Run this workflow from the Actions tab with bump: major."
               exit 1
-            elif [[ "$title" =~ ^feat(\([^\)]*\))?: ]]; then
-              bump="minor"
             fi
           done <<<"$TITLES"
-          echo "bump=$bump" >> "$GITHUB_OUTPUT"
-          echo "Bump $bump, from the PR title."
+          echo "bump=patch" >> "$GITHUB_OUTPUT"
+          echo "A merge is a patch."
 
       - name: Compute the next version
         id: v
-        uses: nyuchi/.github/.github/actions/next-version@0e026639ad69fef58704e114e1db4401a1c5f0ba  # main, 2026-11-21
+        if: steps.dependabot.outputs.skip != 'true'
+        uses: nyuchi/.github/.github/actions/next-version@64f0ef5c2d63afe948c426c805a9c373fee41db1  # v0.44.0, knows the trunk channel
         with:
           channel: trunk
           bump: ${{ steps.bump.outputs.bump }}
@@ -145,6 +261,7 @@ jobs:
 
       - name: Push the tag and release
         id: push
+        if: steps.dependabot.outputs.skip != 'true'
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
@@ -152,14 +269,23 @@ jobs:
           TAG: ${{ steps.v.outputs.tag }}
           VERSION: ${{ steps.v.outputs.version }}
           CREATE_RELEASE: ${{ inputs.create-release }}
+          BUMP: ${{ steps.bump.outputs.bump }}
+          MANUAL: ${{ github.event_name == 'workflow_dispatch' }}
         run: |
           set -euo pipefail
           remote="https://x-access-token:${GH_TOKEN}@github.com/${GH_REPO}.git"
           head="$(git rev-parse HEAD)"
           # A re-run, or a commit that already has a version: tag nothing.
-          # Annotated tags list their commit on the peeled `^{}` line.
+          # A person's minor or major goes on top of the patch the merge got,
+          # so there only a tag that ends in .0 counts. An annotated tag lists
+          # its commit on the peeled `^{}` line, a lightweight one on its own.
+          taken='.'
+          case "$MANUAL:$BUMP" in true:minor | true:major) taken='[.]0$' ;; esac
           existing="$(git ls-remote --tags "$remote" "refs/tags/${PREFIX}*" \
-            | awk -v h="$head" '$1 == h && $2 ~ /\^\{\}$/ { sub(/^refs\/tags\//, "", $2); sub(/\^\{\}$/, "", $2); print $2; exit }')"
+            | awk -v h="$head" -v t="$taken" '
+                $1 != h { next }
+                { sub(/^refs\/tags\//, "", $2); sub(/\^\{\}$/, "", $2) }
+                $2 ~ t { print $2; exit }')"
           if [ -n "$existing" ]; then
             echo "$head already carries $existing; nothing to tag."
             {

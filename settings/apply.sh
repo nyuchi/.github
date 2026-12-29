@@ -1,86 +1,75 @@
 #!/usr/bin/env bash
-# Apply the promotion-by-merge-commit rules (settings/README.md) to the orgs and
-# repositories you name. It patches what is live instead of replacing it, so
-# per-org values (such as the repository id inside a required workflow) are kept.
+# Bring the repositories of the orgs you name in line with the trunk-based
+# settings in this directory: repository merge settings from repository.json,
+# and the merge queue on the default branch set to SQUASH.
 #
 #   settings/apply.sh [--apply] <org> [<org> ...]
 #
 # Without --apply it only reads and prints what it would change. Needs gh
-# (logged in with admin:org and repo scopes) and jq. The enterprise ruleset is
-# not touched here: see the note it prints.
+# (logged in with admin:org and repo scopes) and jq. Rulesets are found by
+# their merge_queue rule, not by name. Nothing is deleted; every ruleset it
+# changes is saved first to settings-backup-<time>/. A queue ruleset that
+# targets only some other branch (for example a leftover `staging` one) is
+# reported and left alone.
 set -euo pipefail
 
 apply=false
 if [ "${1:-}" = "--apply" ]; then apply=true; shift; fi
 [ "$#" -ge 1 ] || { echo "usage: $0 [--apply] <org> [<org> ...]" >&2; exit 2; }
 here="$(cd "$(dirname "$0")" && pwd -P)"
+backup="settings-backup-$(date -u +%Y%m%dT%H%M%SZ)"
+work="$(mktemp -d)"
+trap 'rm -rf "$work"' EXIT
 
 say() { printf '%s\n' "$*"; }
-# send <method> <path> [<json file or - for stdin>]: do it, or say what would be done.
+# send <method> <path> <json file>: do it, or say what would be done.
 send() {
-  local method="$1" path="$2" body="${3:-}"
   if $apply; then
-    if [ -n "$body" ]; then gh api -X "$method" "$path" --input "$body" --silent
-    else gh api -X "$method" "$path" --silent; fi
-    say "  done: $method $path"
+    gh api -X "$1" "$2" --input "$3" --silent
+    say "  done: $1 $2"
   else
-    say "  would: $method $path"
+    say "  would: $1 $2"
   fi
 }
-# Only the fields a ruleset write accepts.
 writable() { jq '{name, target, enforcement, conditions, rules, bypass_actors}'; }
-
-# 1. Default-branch rule: no linear history, merge + squash allowed.
-relax_main() {
-  jq 'del(.rules[] | select(.type == "required_linear_history"))
-      | (.rules[] | select(.type == "pull_request") | .parameters.allowed_merge_methods) = ["merge", "squash"]'
-}
 
 for org in "$@"; do
   say "== $org"
-
-  # Organisation ruleset(s) that carry the squash and linear-history rules.
-  gh api "/orgs/$org/rulesets" --paginate --jq '.[] | select(.name == "org-wide-main-protection" and .source_type == "Organization") | .id' |
-    while read -r id; do
-      tmp="$(mktemp)"
-      gh api "/orgs/$org/rulesets/$id" | writable | relax_main > "$tmp"
-      say "org ruleset $id (org-wide-main-protection)"
-      send PUT "/orgs/$org/rulesets/$id" "$tmp"
-      rm -f "$tmp"
-    done
-
-  # Each repository: allow merge commits, and split the merge queue per branch.
-  gh repo list "$org" --no-archived --limit 300 --json name,defaultBranchRef --jq '.[] | "\(.name) \(.defaultBranchRef.name)"' |
+  gh repo list "$org" --no-archived --limit 300 --json name,defaultBranchRef \
+    --jq '.[] | "\(.name) \(.defaultBranchRef.name)"' |
     while read -r name default; do
       repo="$org/$name"
-      gh api "/repos/$repo/branches/staging" --silent 2>/dev/null || { say "$repo: no staging branch, skipped"; continue; }
       say "$repo (default branch $default)"
+      send PATCH "/repos/$repo" "$here/repository.json"
 
-      printf '{"allow_merge_commit": true}' > /tmp/merge-commit.json
-      send PATCH "/repos/$repo" /tmp/merge-commit.json
-
-      qid="$(gh api "/repos/$repo/rulesets" --jq '.[] | select(.name == "repo-merge-queue" and .source_type == "Repository") | .id' || true)"
-      if [ -n "$qid" ]; then
-        tmp="$(mktemp)"
-        # The existing queue becomes staging-only (it stays SQUASH) ...
-        gh api "/repos/$repo/rulesets/$qid" | writable |
-          jq '.name = "merge-queue-staging" | .conditions.ref_name.include = ["refs/heads/staging"]' > "$tmp"
-        send PUT "/repos/$repo/rulesets/$qid" "$tmp"
-        rm -f "$tmp"
-        # ... and the default branch gets its own queue that merges with a merge commit.
-        if gh api "/repos/$repo/rulesets" --jq '.[].name' | grep -qx "merge-queue-main"; then
-          say "  merge-queue-main already exists"
-        else
-          send POST "/repos/$repo/rulesets" "$here/rulesets/merge-queue-main.json"
-        fi
-      else
-        say "  no repo-merge-queue ruleset here (nothing to split)"
-      fi
+      gh api "/repos/$repo/rulesets" --jq '.[] | select(.source_type == "Repository") | .id' |
+        while read -r id; do
+          gh api "/repos/$repo/rulesets/$id" > "$work/rs.json"
+          jq -e '[.rules[] | select(.type == "merge_queue")] | length > 0' "$work/rs.json" > /dev/null || continue
+          rname="$(jq -r .name "$work/rs.json")"
+          # Does it cover the default branch?
+          if ! jq -e --arg d "refs/heads/$default" \
+            '.conditions.ref_name.include | any(. == "~DEFAULT_BRANCH" or . == "~ALL" or . == $d)' \
+            "$work/rs.json" > /dev/null; then
+            say "  queue ruleset '$rname' does not cover $default: left alone"
+            continue
+          fi
+          method="$(jq -r '[.rules[] | select(.type == "merge_queue") | .parameters.merge_method][0]' "$work/rs.json")"
+          if [ "$method" = "SQUASH" ]; then
+            say "  queue ruleset '$rname' already SQUASH"
+            continue
+          fi
+          say "  queue ruleset '$rname' is $method -> SQUASH"
+          mkdir -p "$backup/$org"
+          cp "$work/rs.json" "$backup/$org/$name-$id.json"
+          writable < "$work/rs.json" |
+            jq '(.rules[] | select(.type == "merge_queue") | .parameters.merge_method) = "SQUASH"' > "$work/new.json"
+          send PUT "/repos/$repo/rulesets/$id" "$work/new.json"
+        done
     done
 done
 
 say ""
-say "Enterprise: edit 'enterprise-main-protection' by hand (Enterprise settings >"
-say "Policies > Repositories > Rulesets): remove 'Require linear history' and set"
-say "allowed merge methods to Merge + Squash. Match settings/rulesets/enterprise-main-protection.json."
+say "Org and enterprise rulesets are not touched here: keep them matching"
+say "settings/rulesets/org-wide-main-protection.json and enterprise-main-protection.json."
 $apply || say "(dry run: nothing was changed; add --apply to make the changes)"

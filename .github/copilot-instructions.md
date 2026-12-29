@@ -25,7 +25,9 @@ bits the Copilot product most often gets wrong.
    invent a `Signed-off-by:` trailer. See
    [`CONTRIBUTING.md` § Signed commits](../CONTRIBUTING.md#signed-commits-required)
    and [`CONTRIBUTING.md` § Developer Certificate of Origin (DCO)](../CONTRIBUTING.md#developer-certificate-of-origin-dco).
-4. **Branch names:** `copilot/<short-kebab-description>`,
+4. **Every piece of work has an issue.** Find or open one before you
+   start, and name it in the PR: `Closes #n` or `Refs #n`.
+5. **Branch names:** `copilot/<short-kebab-description>`,
    lowercase, under 50 characters. Other reserved prefixes are
    listed in [`AGENTS.md`](../AGENTS.md).
 
@@ -34,7 +36,7 @@ bits the Copilot product most often gets wrong.
 - **Do not** add error handling for cases that can't happen, or
   backwards-compat shims for deletions, or speculative
   abstractions for one-time operations. See
-  [`AGENTS.md` § Robustness theatre](../AGENTS.md#robustness-theatre).
+  [Engineering guide § Robustness theatre](https://docs.nyuchi.com/engineering/guide/#robustness-theatre).
 - **Do not** disable lints, type checks, or tests silently. If
   you must silence something, leave a same-line comment with the
   reason.

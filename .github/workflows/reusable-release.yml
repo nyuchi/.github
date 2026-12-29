@@ -2,7 +2,10 @@
 #
 # Standard Nyuchi Africa release flow triggered on a semver tag push.
 # Covers NA-03 §8.2: changelog extraction, artefact upload, SBOM
-# attachment, and GitHub Release creation.
+# attachment, and GitHub Release creation. Dependabot merges are skipped
+# by the tagging workflows (reusable-trunk-release.yml, reusable-auto-tag.yml,
+# main-release.yml, auto-release.yml), so this flow never starts for them:
+# no tag is pushed. A tag a person pushes still releases.
 #
 # Call from a release workflow in a consuming repo:
 #
@@ -129,7 +132,7 @@ jobs:
   sbom:
     name: Generate SBOM
     needs: validate-tag
-    uses: nyuchi/.github/.github/workflows/reusable-sbom.yml@0e026639ad69fef58704e114e1db4401a1c5f0ba  # v0.18.0
+    uses: nyuchi/.github/.github/workflows/reusable-sbom.yml@64f0ef5c2d63afe948c426c805a9c373fee41db1  # v0.56.0
     permissions:
       contents: read
       packages: read
@@ -211,7 +214,7 @@ jobs:
           subject-path: "release-assets/*"
 
       - name: Create GitHub release
-        uses: softprops/action-gh-release@8a0cd651e5b2365bd640854a3fa5dfc70e4875f3  # v3.0.4
+        uses: softprops/action-gh-release@b8fc24e13ab96efed5a0dd7ec0e96411a26065e3  # v3.1.0
         with:
           draft: ${{ inputs.draft }}
           prerelease: ${{ needs.validate-tag.outputs.prerelease }}

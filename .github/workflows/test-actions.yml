@@ -1,8 +1,8 @@
-# Tests for the composite actions in .github/actions/, and for the guard in
-# reusable-staging-release.yml.
+# Tests for the composite actions in .github/actions/, and for the bump logic in
+# reusable-trunk-release.yml.
 #
-# next-version holds the org's versioning policy (patch on staging, minor on
-# main, major by hand, no minor/patch cap), and read-version.mjs beside it reads a
+# next-version holds the org's versioning policy (a merge is a patch, a minor
+# or a major by hand, no minor/patch cap), and read-version.mjs beside it reads a
 # repo's version from package.json, Cargo.toml, pyproject.toml or VERSION;
 # their tests run on Node's built-in runner, with no install step.
 # version-fixtures.test.mjs feeds every entry of version-fixtures.json (the
@@ -16,19 +16,29 @@
 #
 # rust-only-lint proves the Node-free path for Rust-only repos (owner,
 # 2026-11-17) gives the same answer as the Node path: the standalone oxfmt
-# against the oxfmt vite-plus bundles, and markdownlint-cli2 under Deno
-# against the same version under Node, on this repo's own files. Same pins as reusable-vite-plus.yml and
-# reusable-lint.yml.
-#
-# staging-release-guard extracts the "Refuse anything but staging" step's
-# script from reusable-staging-release.yml and runs it in a scratch repo, on a
-# staging ref and a main ref, with and without an explicit `ref:`, and as a
-# main release (bump: minor or major on main, with create-release: false).
+# against oxfmt 0.70.0 from npm (the version vite-plus 1.0.0 declares; the
+# fmt job installs that package, not vite-plus itself), and markdownlint-cli2
+# under Deno against the same version under Node, on this repo's own files.
+# Same pins as reusable-vite-plus.yml and reusable-lint.yml.
 #
 # trunk-release-bump extracts the "Decide the bump" step's script from
-# reusable-trunk-release.yml and runs it on sample PR titles: feat is a minor,
-# everything else a patch, a breaking change is refused, and a manual override
-# wins.
+# reusable-trunk-release.yml and runs it on sample PR titles: every title is a
+# patch, a breaking change is refused, and a manual override wins.
+#
+# release-tags runs the tagging steps and auto-release-prs.sh against a scratch
+# remote: one patch per merge, and a person's minor or major on top of it.
+#
+# vercel-go-live runs reusable-vercel-go-live.yml's scripts against a fake
+# Vercel: only a minor or a major on main goes live, a failed build leaves the
+# live site alone, and a run is green only when every live domain moved.
+#
+# mcp-check runs the connector check against a small connector of its own, with
+# each fault it has to catch, in real browsers.
+#
+# dependabot-skip extracts the "Skip Dependabot merges" step and runs it
+# against a fake gh: Dependabot-only merges skip with created=false, mixed or
+# human merges still release, a manual workflow_dispatch never skips, and a
+# failed PR lookup falls back to the commit author, committer and trailers.
 
 name: Test actions
 
@@ -38,20 +48,34 @@ on:
       - ".github/workflows/reusable-vite-plus.yml"
       - ".github/workflows/reusable-lint.yml"
       - ".github/actions/**"
-      - ".github/workflows/reusable-staging-release.yml"
       - ".github/workflows/reusable-trunk-release.yml"
+      - ".github/workflows/reusable-auto-tag.yml"
+      - ".github/workflows/reusable-vercel-go-live.yml"
+      - ".github/workflows/main-release.yml"
+      - ".github/workflows/auto-release.yml"
       - ".github/workflows/release-version-check.yml"
       - ".github/workflows/test-actions.yml"
+      - "scripts/auto-release-prs.sh"
+      - "scripts/test-dependabot-skip.sh"
+      - "scripts/test-release-tags.sh"
+      - "scripts/test-vercel-go-live.sh"
   push:
-    branches: [main, staging]
+    branches: [main]
     paths:
       - ".github/workflows/reusable-vite-plus.yml"
       - ".github/workflows/reusable-lint.yml"
       - ".github/actions/**"
-      - ".github/workflows/reusable-staging-release.yml"
       - ".github/workflows/reusable-trunk-release.yml"
+      - ".github/workflows/reusable-auto-tag.yml"
+      - ".github/workflows/reusable-vercel-go-live.yml"
+      - ".github/workflows/main-release.yml"
+      - ".github/workflows/auto-release.yml"
       - ".github/workflows/release-version-check.yml"
       - ".github/workflows/test-actions.yml"
+      - "scripts/auto-release-prs.sh"
+      - "scripts/test-dependabot-skip.sh"
+      - "scripts/test-release-tags.sh"
+      - "scripts/test-vercel-go-live.sh"
   workflow_dispatch:
 
 permissions:
@@ -80,7 +104,7 @@ jobs:
         id: next
         uses: ./.github/actions/next-version
         with:
-          channel: staging
+          channel: main
       - name: The action checks a proposed version
         uses: ./.github/actions/next-version
         with:
@@ -91,7 +115,28 @@ jobs:
         env:
           CURRENT: ${{ steps.next.outputs.current }}
           VERSION: ${{ steps.next.outputs.version }}
-        run: echo "Tags say $CURRENT; the next staging version is $VERSION."
+        run: echo "Tags say $CURRENT; the next version is $VERSION."
+
+  mcp-check:
+    name: mcp-check
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: .github/actions/mcp-check
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce  # v7.2.0
+        with:
+          node-version: 24
+      - run: npm ci --ignore-scripts
+      - run: npx playwright install --with-deps webkit chromium
+      - name: Every fault is caught, and a good connector passes
+        env:
+          MCP_CHECK_BROWSERS: "1"
+        run: npm test
 
   release-version-check:
     name: release-version-check
@@ -118,84 +163,6 @@ jobs:
           RESULT: ${{ steps.rvc.outputs.result }}
         run: test "$RESULT" = unchanged
 
-  staging-release-guard:
-    name: staging-release guard
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
-        with:
-          persist-credentials: false
-      - name: The guard passes staging and refuses main
-        run: |
-          set -euo pipefail
-          script="$RUNNER_TEMP/guard.sh"
-          yq -e '.jobs.tag.steps[] | select(.id == "guard") | .run' \
-            .github/workflows/reusable-staging-release.yml > "$script"
-          test -s "$script"
-
-          # A scratch repo: commit S is on staging, commit M is on main only.
-          repo="$RUNNER_TEMP/scratch"
-          git init -q -b main "$repo"
-          git -C "$repo" -c user.name=t -c user.email=t@example.invalid \
-            commit -q --allow-empty -m S
-          S="$(git -C "$repo" rev-parse HEAD)"
-          git -C "$repo" update-ref refs/remotes/origin/staging "$S"
-          git -C "$repo" -c user.name=t -c user.email=t@example.invalid \
-            commit -q --allow-empty -m M
-          M="$(git -C "$repo" rev-parse HEAD)"
-
-          fails=0
-          # expect <pass|fail> <checked-out commit> <github.ref> <inputs.ref> <label>
-          #        [inputs.bump] [inputs.create-release, default true]
-          expect() {
-            local want="$1" commit="$2" run_ref="$3" input_ref="$4" label="$5"
-            local bump="${6:-}" create="${7:-true}" got out
-            git -C "$repo" checkout -q --detach "$commit"
-            if out="$(cd "$repo" && RUN_REF="$run_ref" INPUT_REF="$input_ref" BUMP="$bump" \
-              CREATE_RELEASE="$create" bash "$script" 2>&1)"; then
-              got=pass
-            else
-              got=fail
-            fi
-            if [ "$got" = fail ] && ! grep -q '^::error::' <<<"$out"; then
-              got="fail without ::error::"
-            fi
-            if [ "$got" = "$want" ]; then
-              echo "ok   $label ($got)"
-            else
-              echo "FAIL $label: wanted $want, got $got"
-              while IFS= read -r line; do echo "     | $line"; done <<<"$out"
-              fails=$((fails + 1))
-            fi
-          }
-
-          expect pass "$S" refs/heads/staging ""      "push to staging"
-          expect fail "$M" refs/heads/main    ""      "Run workflow on main"
-          expect fail "$M" refs/heads/main    ""      "Run workflow on main, bump: patch" patch
-          expect fail "$M" refs/heads/staging main    "staging run, ref: main"
-          # Run workflow on main with a non-patch bump, from staging-version.yml
-          # (create-release left at its default, true): still refused.
-          expect fail "$M" refs/heads/main    ""      "Run workflow on main, bump: minor" minor
-          expect fail "$M" refs/heads/main    ""      "Run workflow on main, bump: major" major
-          # A main release (super-app-web's main-release.yml): minor or major on
-          # main with create-release: false.
-          expect pass "$M" refs/heads/main    ""      "main release, bump: minor" minor false
-          expect pass "$M" refs/heads/main    ""      "main release, bump: major" major false
-          expect fail "$M" refs/heads/main    ""      "main, create-release: false, bump: patch" patch false
-          expect fail "$M" refs/heads/feature ""      "feature branch, bump: minor" minor false
-          expect fail "$S" refs/tags/v1.0.0   ""      "run on a tag"
-          expect pass "$S" refs/heads/main    staging "main run, ref: staging"
-          expect pass "$S" refs/heads/main    "$S"    "main run, ref: a staging commit"
-          expect fail "$M" refs/heads/main    main    "main run, ref: main"
-          expect fail "$M" refs/heads/main    "$M"    "main run, ref: a main-only commit"
-
-          # No staging branch at all: an explicit ref cannot be checked.
-          git -C "$repo" update-ref -d refs/remotes/origin/staging
-          expect fail "$S" refs/heads/main    "$S"    "ref: with no staging branch"
-
-          [ "$fails" -eq 0 ] || { echo "$fails guard case(s) failed."; exit 1; }
-
   rust-only-lint:
     name: rust-only lint path matches the Node path
     runs-on: ubuntu-latest
@@ -204,7 +171,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v6
         with:
           persist-credentials: false
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1  # v6
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce  # v6
         with:
           node-version: '24'
           package-manager-cache: false
@@ -216,13 +183,13 @@ jobs:
         run: |
           set -euo pipefail
           t="$RUNNER_TEMP"
-          npm install --prefix "$t/vp" --no-audit --no-fund vite-plus@1.0.0
+          npm install --prefix "$t/vp" --no-audit --no-fund oxfmt@0.70.0
           npm install --prefix "$t/mdl" --no-audit --no-fund markdownlint-cli2@0.23.2
           curl -fsSL --retry 3 -o "$t/oxfmt.tgz" \
             https://github.com/oxc-project/oxc/releases/download/oxfmt_v0.70.0/oxfmt-x86_64-unknown-linux-gnu.tar.gz
           echo "7c1051238203be82eb7ed6038a9a72ac258ee15d79510e71ea32665df6b7af9f  $t/oxfmt.tgz" | sha256sum --check --strict
           tar -xzf "$t/oxfmt.tgz" -C "$t"
-          echo "bundled: $("$t/vp/node_modules/.bin/oxfmt" --version)  standalone: $("$t/oxfmt-x86_64-unknown-linux-gnu" --version)"
+          echo "npm oxfmt: $("$t/vp/node_modules/.bin/oxfmt" --version)  standalone: $("$t/oxfmt-x86_64-unknown-linux-gnu" --version)"
       - name: The standalone oxfmt agrees with the bundled one
         shell: bash
         run: |
@@ -254,6 +221,80 @@ jobs:
             exit 1
           fi
 
+  fmt-nothing-to-format:
+    name: fmt passes when there is nothing to format
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - name: The fmt check step, on a Rust-only repo, in five shapes
+        shell: bash
+        run: |
+          set -euo pipefail
+          t="$RUNNER_TEMP"
+          curl -fsSL --retry 3 -o "$t/oxfmt.tgz" \
+            https://github.com/oxc-project/oxc/releases/download/oxfmt_v0.70.0/oxfmt-x86_64-unknown-linux-gnu.tar.gz
+          echo "7c1051238203be82eb7ed6038a9a72ac258ee15d79510e71ea32665df6b7af9f  $t/oxfmt.tgz" | sha256sum --check --strict
+          tar -xzf "$t/oxfmt.tgz" -C "$t"
+          oxfmt="$t/oxfmt-x86_64-unknown-linux-gnu"
+          org="$GITHUB_WORKSPACE"
+          script="$t/fmt-check.sh"
+          yq -e '.jobs.fmt.steps[] | select(.id == "run") | .run' \
+            .github/workflows/reusable-vite-plus.yml > "$script"
+          test -s "$script"
+
+          fails=0
+          # expect <pass|fail> <description>: runs the step in the current repo, as
+          # the Node-free path does (RUST_ONLY=true), which has the canonical config
+          # and ignore file copied in untracked (what the fallback step does), unless
+          # the case tracked its own.
+          expect() {
+            local want=$1 desc=$2 got=pass
+            RUST_ONLY=true OXFMT="$oxfmt" PATHSPECS="*.md *.mdx *.json *.jsonc" bash "$script" > "$t/out.txt" 2>&1 || got=fail
+            if [ "$got" = "$want" ]; then
+              echo "ok   - $desc ($got)"
+            else
+              echo "::error::$desc: wanted $want, got $got"
+              cat "$t/out.txt"
+              fails=$((fails + 1))
+            fi
+          }
+          repo() {
+            rm -rf "$t/case" && mkdir "$t/case" && cd "$t/case"
+            git init -q . && printf '[package]\nname = "x"\nversion = "0.0.0"\n' > Cargo.toml
+            cp "$org/.oxfmtrc.json" "$org/.prettierignore" .
+            git add Cargo.toml
+          }
+
+          # 1. Only Markdown, as in nyuchi/aragorn: the standalone oxfmt formats none of
+          #    it and exits 2 ("Expected at least one target file"); nothing it can
+          #    check, so the step passes with a notice (this used to fail).
+          repo; printf '# Title\n\nText.\n' > README.md; printf '# Agents\n' > AGENTS.md; git add README.md AGENTS.md
+          expect pass "only Markdown matches the pathspecs"
+
+          # 2. Nothing but a lockfile under *.json, which the org's .prettierignore
+          #    excludes: nothing to format, so it passes (this used to exit 2 as well).
+          repo; printf '{}\n' > package-lock.json; git add package-lock.json
+          expect pass "only an ignored lockfile matches the pathspecs"
+
+          # 3. The repo's own tracked .prettierignore excludes every JSON file it
+          #    has: a gate that inspects nothing still fails.
+          repo; printf '{ "a": 1 }\n' > data.json; printf 'data.json\n' > .prettierignore
+          git add data.json .prettierignore -f
+          expect fail "the repo's own .prettierignore excludes every matching file"
+
+          # 4. Formatting is still enforced where the standalone oxfmt can do it:
+          #    a formatted JSON file passes, an unformatted one fails, with
+          #    Markdown alongside it left to markdownlint.
+          repo; printf '{ "a": 1 }\n' > data.json; printf '# Title\n\n\n\nText.   \n' > README.md; git add data.json README.md
+          expect pass "a formatted JSON file next to an unformatted README.md"
+          printf '{"a":1,\n"b":[1,2]}\n' > data.json
+          expect fail "an unformatted JSON file is still reported"
+
+          [ "$fails" -eq 0 ] || { echo "$fails fmt case(s) failed."; exit 1; }
+
   trunk-release-bump:
     name: trunk-release bump
     runs-on: ubuntu-latest
@@ -262,7 +303,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           persist-credentials: false
-      - name: The bump follows the PR title
+      - name: Every merge is a patch
         run: |
           set -euo pipefail
           script="$RUNNER_TEMP/bump.sh"
@@ -295,12 +336,45 @@ jobs:
           expect patch "docs: explain the flow" "" "docs is a patch"
           expect patch "Update README" "" "a title that is not conventional is a patch"
           expect patch "" "" "no title is a patch"
-          expect minor "feat: add the export button" "" "feat is a minor"
-          expect minor "feat(api): add the export endpoint" "" "a scoped feat is a minor"
-          expect minor $'fix: a\nfeat: b' "" "one feat among fixes makes a minor"
+          expect patch "feat: add the export button" "" "feat is a patch"
+          expect patch "feat(api): add the export endpoint" "" "a scoped feat is a patch"
+          expect fail $'fix: a\nfeat!: b' "" "one breaking title among fixes is refused"
           expect fail "feat!: drop the old API" "" "a breaking feat is refused"
           expect fail "fix(api)!: change the response shape" "" "a scoped breaking fix is refused"
           expect minor "fix: a patch" minor "an override of minor wins"
           expect major "fix: a patch" major "an override of major wins"
-          expect patch "feat: a feature" patch "an override of patch wins"
+          expect minor "feat: a feature" minor "a minor asked for on a feature"
           exit "$fails"
+
+  dependabot-skip:
+    name: dependabot skip
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Dependabot merges skip the tag and the release
+        run: bash scripts/test-dependabot-skip.sh
+
+  release-tags:
+    name: release tags
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - name: One patch per merge, a minor or a major by hand
+        run: bash scripts/test-release-tags.sh
+
+  vercel-go-live:
+    name: vercel go live
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Only a minor or a major goes live, against a fake Vercel
+        run: bash scripts/test-vercel-go-live.sh

@@ -13,7 +13,7 @@ _Ndiri nekuti tiri._
 [bundu.org](https://www.bundu.org)
 
 [The Nyuchi Architecture](./canonical/NYUCHI_ARCHITECTURE.md) ·
-[Governance](./governance/) · [Contributing](../CONTRIBUTING.md) ·
+[Governance](./governance/) · [Contributing](https://github.com/nyuchi/.github/blob/main/CONTRIBUTING.md) ·
 [Security](../SECURITY.md) · [Support](../SUPPORT.md)
 
 ---
@@ -106,12 +106,12 @@ The Mukoko app repositories (`mukoko-news`, `mukoko-news-gateway`,
   pull request and requires the five lint checks — see the
   [reusable workflows](https://github.com/nyuchi/.github/tree/main/.github/workflows)
   that power it.
-- **Versions follow the branch.** A merge into `staging` (the live
-  beta) is a patch, a release to `main` is a minor, and a major is only
-  ever made by hand. See
-  [Versioning](https://github.com/nyuchi/.github/blob/main/CONTRIBUTING.md#versioning).
+- **Only a minor or a major puts a site live.** Every merge to `main` is a
+  patch, tagged by itself. A minor or a major is made by hand, and that
+  is what reaches the live sites. See
+  [Versioning](https://docs.nyuchi.com/engineering/contributing/#versioning).
 - **Agents have rules too.**
-  [`AGENTS.md`](https://github.com/nyuchi/.github/blob/main/AGENTS.md)
+  The [engineering guide](https://docs.nyuchi.com/engineering/guide/)
   governs AI-assisted contributions.
 
 Read

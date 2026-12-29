@@ -1,9 +1,11 @@
 # Automatic releases across the bundu-labs enterprise: for every repo in every
-# org, the staging -> default-branch release PR (auto-merge on, merge commit),
-# as the enterprise-owned bundu-release app - the only identity whose pull
-# requests trigger the required checks (a repo's own GITHUB_TOKEN cannot).
-# A repo opts out with the AUTO_RELEASE=off variable; a MAJOR needs the
-# semver:major label. Policy in ORG_SETTINGS.md; scripts/auto-release-prs.sh.
+# org, the default branch tip is tagged and released as the next PATCH by the
+# enterprise-owned bundu-release app, so `on: push: tags` workflows fire (a repo's own
+# GITHUB_TOKEN cannot start them). A repo opts out with the AUTO_RELEASE=off
+# variable, or by tagging its own releases (release.yml); a MINOR or a MAJOR
+# is only ever made by hand. A default-branch tip that is a Dependabot merge is skipped on
+# the schedule; a manual workflow_dispatch still releases it. Policy in
+# https://docs.nyuchi.com/engineering/org-settings/; scripts/auto-release-prs.sh.
 #
 # Skipped (not failed) until the app exists: RELEASE_APP_CLIENT_ID unset.
 name: Auto release
@@ -64,22 +66,27 @@ jobs:
       - name: Mint a token for this org
         if: ${{ inputs.org == '' || inputs.org == matrix.org }}
         id: app
-        uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510  # v3.3.0
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e  # v3.5.0
         with:
           client-id: ${{ vars.RELEASE_APP_CLIENT_ID }}
           private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
           owner: ${{ matrix.org }}
 
-      - name: Open release PRs
+      - name: Release the default branch
         if: ${{ inputs.org == '' || inputs.org == matrix.org }}
         env:
           GH_TOKEN: ${{ steps.app.outputs.token }}
           ORG: ${{ matrix.org }}
           INPUT_REPO: ${{ inputs.repo }}
           INPUT_DRY_RUN: ${{ inputs.dry_run }}
+          EVENT_NAME: ${{ github.event_name }}
         run: |
           set -euo pipefail
           args=()
           if [ "$INPUT_DRY_RUN" = "true" ]; then args+=(--dry-run); fi
           if [ -n "$INPUT_REPO" ]; then args+=(--repo "$INPUT_REPO"); fi
+          # A person running this workflow asked to release the current tip.
+          if [ "$EVENT_NAME" = "workflow_dispatch" ]; then
+            args+=(--include-dependabot)
+          fi
           scripts/auto-release-prs.sh ${args[@]+"${args[@]}"}
