@@ -102,6 +102,9 @@ async function open(page, { html, csp }, hostContext, links) {
     "The card never says that it is ready, so the app keeps showing a spinner.",
   );
   const frame = page.frames().find((f) => f.url().startsWith(CARD));
+  page.on("framenavigated", (f) => {
+    if (f === frame) seen.left = f.url();
+  });
   return { bridge, frame, seen };
 }
 
@@ -179,26 +182,36 @@ export const HOSTS = {
     context: { availableDisplayModes: ["inline"] },
     links: true,
     async check({ frame, seen }) {
-      const before = await words(frame);
-      const all = await controls(frame);
-      for (const control of all.slice(0, 8)) {
+      const tapped = [];
+      for (const control of (await controls(frame)).slice(0, 12)) {
         if (!(await control.isVisible())) continue;
         const name = await called(control);
         const was = await words(frame);
-        await control.click({ timeout: 3_000 });
-        await until(() => seen.opened.length > 0, 700);
+        tapped.push(name);
+        await control.click({ timeout: 3_000 }).catch((error) => {
+          throw new Error(
+            `"${name}" can't be tapped: ${error.message.split("\n")[0]}`,
+          );
+        });
+        await until(() => seen.opened.length > 0 || !!seen.left, 700);
+        if (seen.left)
+          throw new Error(
+            `Tapping "${name}" replaces the card with ${seen.left}.`,
+          );
         if (!seen.opened.length) continue;
         const told = await until(
           async () => (await words(frame)) !== was || "nothing changed",
           3_000,
         );
-        if (told !== true)
+        if (told !== true) {
           throw new Error(
             `"${name}" does nothing when the app refuses to open its link. The card should say so.`,
           );
+        }
         return `"${name}" says so when the app won't open its link`;
       }
-      if (!before) throw new Error("The card is blank.");
+      if (tapped.length)
+        return `no link among ${tapped.map((t) => `"${t}"`).join(", ")}`;
       return "it has no link to refuse";
     },
   },
