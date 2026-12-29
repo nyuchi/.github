@@ -10,11 +10,12 @@ const REDIRECT = "https://claude.ai/api/mcp/auth_callback";
 
 /**
  * Who this check is, for a server that reads a client's details from an
- * address instead of having it register. It leaves no new client behind.
+ * address instead of having it register. It leaves no new client behind. (Not in
+ * this repository: a firewall on the way refuses an address with "/.github/".)
  */
 const CLIENT =
   process.env.MCP_CHECK_CLIENT ??
-  "https://raw.githubusercontent.com/nyuchi/.github/main/.github/actions/mcp-check/client.json";
+  "https://raw.githubusercontent.com/mukoko-dev/kweli-mcp/main/connector-check-client.json";
 
 /** An OAuth client that remembers what the SDK gives it and opens nothing. */
 class Client {
