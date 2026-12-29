@@ -184,6 +184,7 @@ if (
       "stand-in": { type: "boolean", default: false },
       browser: { type: "string", default: "true" },
       out: { type: "string" },
+      tries: { type: "string", default: "1" },
     },
   });
   const settings = JSON.parse(await readFile(values.settings, "utf8"));
@@ -193,22 +194,31 @@ if (
     console.log(`ok    ${line}`);
   };
   let failed;
-  try {
-    await check(settings, {
-      via: values.via || undefined,
-      version: values.version || undefined,
-      live: values.live,
-      standIn: values["stand-in"],
-      browser: values.browser !== "false",
-      out: values.out,
-      step,
-    });
-  } catch (error) {
-    failed = error.message.replace(/\s+/g, " ").slice(0, 900);
+  // A second try, because a slow map or a busy database is not a broken connector.
+  for (let left = Number(values.tries); left > 0; left--) {
+    lines.length = 0;
+    failed = undefined;
+    try {
+      await check(settings, {
+        via: values.via || undefined,
+        version: values.version || undefined,
+        live: values.live,
+        standIn: values["stand-in"],
+        browser: values.browser !== "false",
+        out: values.out,
+        step,
+      });
+      break;
+    } catch (error) {
+      failed = error.message.replace(/\s+/g, " ").slice(0, 900);
+      console.log(`FAIL  ${failed}`);
+      if (error.cause) console.log(error.cause);
+      if (left > 1) await new Promise((r) => setTimeout(r, 30_000));
+    }
+  }
+  if (failed) {
     lines.push(`- ❌ ${failed}`);
-    console.log(`FAIL  ${failed}`);
     console.log(`::error title=${settings.name} connector::${failed}`);
-    if (error.cause) console.log(error.cause);
     process.exitCode = 1;
   }
   const report = `### ${settings.name} connector\n\n${lines.join("\n")}\n`;

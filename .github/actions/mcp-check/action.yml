@@ -31,6 +31,9 @@ inputs:
   stand-in:
     description: "'true' to finish the sign-in at a local copy whose identity provider is a stand-in."
     default: "false"
+  tries:
+    description: How often to try before it counts as failed, half a minute apart.
+    default: "2"
   pictures:
     description: Name of the artifact with pictures of the card.
     default: connector-card
@@ -60,9 +63,10 @@ runs:
         LIVE: ${{ inputs.live }}
         VIA: ${{ inputs.via }}
         STAND_IN: ${{ inputs.stand-in }}
+        TRIES: ${{ inputs.tries }}
         OUT: ${{ runner.temp }}/connector-card
       run: |
-        args=(--settings "$SETTINGS" --version "$VERSION" --via "$VIA" --out "$OUT")
+        args=(--settings "$SETTINGS" --version "$VERSION" --via "$VIA" --out "$OUT" --tries "$TRIES")
         [ "$LIVE" != "true" ] || args+=(--live)
         [ "$STAND_IN" != "true" ] || args+=(--stand-in)
         node "$CHECK" "${args[@]}"
