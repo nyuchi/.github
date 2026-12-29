@@ -102,7 +102,8 @@ export function policy(csp = {}) {
   const inline = {
     "script-src": ["'self'", "'unsafe-inline'"],
     "style-src": ["'self'", "'unsafe-inline'"],
-    "img-src": ["'self'", "data:"],
+    "img-src": ["'self'", "data:", "blob:"],
+    "worker-src": ["'self'", "blob:"],
     "font-src": ["'self'"],
     "media-src": ["'self'", "data:"],
     "connect-src": [],

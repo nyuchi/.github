@@ -100,7 +100,7 @@ test("reads a form and presses the button that says yes", () => {
 
 test("the card's policy holds only what the card declares", () => {
   const csp = policy({ resourceDomains: ["https://assets.example"] });
-  assert.match(csp, /img-src 'self' data: https:\/\/assets\.example/);
+  assert.match(csp, /img-src 'self' data: blob: https:\/\/assets\.example/);
   assert.match(csp, /connect-src 'none'/);
   assert.throws(
     () => policy({ connectDomains: ["https://a.example/path; script-src *"] }),

@@ -8,9 +8,18 @@ import { bare, Browser, pageTitle, postForm } from "./browser.mjs";
 /** Where Claude has the sign-in come back to. */
 const REDIRECT = "https://claude.ai/api/mcp/auth_callback";
 
+/**
+ * Who this check is, for a server that reads a client's details from an
+ * address instead of having it register. It leaves no new client behind.
+ */
+const CLIENT =
+  process.env.MCP_CHECK_CLIENT ??
+  "https://raw.githubusercontent.com/nyuchi/.github/main/.github/actions/mcp-check/client.json";
+
 /** An OAuth client that remembers what the SDK gives it and opens nothing. */
 class Client {
   redirectUrl = REDIRECT;
+  clientMetadataUrl = CLIENT;
   clientMetadata = {
     client_name: "Mukoko connector check",
     redirect_uris: [REDIRECT],
