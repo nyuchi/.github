@@ -1,0 +1,1 @@
+{"name":"News","url":"https://news.mukoko.com/mcp","worker":"mukoko-news-gateway","open":true,"read":{"tool":"news_find_stories","arguments":{"country":"ZW","limit":5}}}

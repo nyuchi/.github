@@ -1,0 +1,78 @@
+# Composite action: checks one of our MCP connectors the way Claude uses it.
+#
+#   the sign-in   discovery, client registration, our consent page (with the
+#                 second tap a phone can send), up to the sign-in page
+#   the tools     listed and one read-only tool called, through the official
+#                 MCP client
+#   the card      loaded and drawn at iPhone width in WebKit and Chromium, by
+#                 the official MCP Apps bridge, in an app without full screen
+#                 and in one that refuses links
+#
+# It never signs a person in and never needs a password. What only a signed-in
+# person gets is checked on a local copy with `stand-in: true` (README.md).
+#
+# Needs Node 22 or later on the runner. See README.md for the settings file.
+name: Check an MCP connector
+description: Signs in, lists the tools, reads and draws the card of a connector, as Claude does.
+
+inputs:
+  settings:
+    description: The connector's settings file, from the root of the workspace.
+    default: .github/connector-check.json
+  version:
+    description: The Cloudflare Worker version to check. It has to be in the current deployment, 0% of the traffic is enough.
+    default: ""
+  live:
+    description: "'true' when the address should give `version` to everyone by now."
+    default: "false"
+  via:
+    description: The address of a local copy, such as http://127.0.0.1:8787, to ask in place of the live one.
+    default: ""
+  stand-in:
+    description: "'true' to finish the sign-in at a local copy whose identity provider is a stand-in."
+    default: "false"
+  pictures:
+    description: Name of the artifact with pictures of the card.
+    default: connector-card
+
+outputs:
+  failure:
+    description: What went wrong, in one line. Empty when all is well.
+    value: ${{ steps.check.outputs.failure }}
+
+runs:
+  using: composite
+  steps:
+    - name: Install the check
+      shell: bash
+      working-directory: ${{ github.action_path }}
+      run: |
+        npm ci --ignore-scripts --no-audit --no-fund
+        npx playwright install --with-deps webkit chromium
+
+    - name: Check the connector
+      id: check
+      shell: bash
+      env:
+        CHECK: ${{ github.action_path }}/check.mjs
+        SETTINGS: ${{ inputs.settings }}
+        VERSION: ${{ inputs.version }}
+        LIVE: ${{ inputs.live }}
+        VIA: ${{ inputs.via }}
+        STAND_IN: ${{ inputs.stand-in }}
+        OUT: ${{ runner.temp }}/connector-card
+      run: |
+        args=(--settings "$SETTINGS" --version "$VERSION" --via "$VIA" --out "$OUT")
+        [ "$LIVE" != "true" ] || args+=(--live)
+        [ "$STAND_IN" != "true" ] || args+=(--stand-in)
+        node "$CHECK" "${args[@]}"
+
+    - name: Keep the pictures
+      if: ${{ !cancelled() }}
+      uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a  # v7.0.1
+      with:
+        name: ${{ inputs.pictures }}
+        path: ${{ runner.temp }}/connector-card
+        if-no-files-found: ignore
+        retention-days: 7
+        overwrite: true

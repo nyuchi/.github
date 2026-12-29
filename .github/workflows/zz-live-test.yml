@@ -1,0 +1,30 @@
+name: Live test (temporary)
+on:
+  push:
+    branches: [claude/mcp-check]
+permissions:
+  contents: read
+jobs:
+  live:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        app: [kweli, events, news]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce  # v7.2.0
+        with:
+          node-version: 24
+      - run: |
+          for h in news.mukoko.com events.mukoko.com kweli.mukoko.com; do
+            echo "== $h"
+            curl -s "https://$h/.well-known/oauth-protected-resource/mcp"
+            echo
+          done
+          as="$(curl -s https://news.mukoko.com/.well-known/oauth-protected-resource/mcp | jq -r '.authorization_servers[0]')"
+          curl -s "$as/.well-known/oauth-authorization-server" | jq .
+      - uses: ./.github/actions/mcp-check
+        with:
+          settings: .github/live-test/${{ matrix.app }}.json
+          pictures: card-${{ matrix.app }}

@@ -32,6 +32,9 @@
 # Vercel: only a minor or a major on main goes live, a failed build leaves the
 # live site alone, and a run is green only when every live domain moved.
 #
+# mcp-check runs the connector check against a small connector of its own, with
+# each fault it has to catch, in real browsers.
+#
 # dependabot-skip extracts the "Skip Dependabot merges" step and runs it
 # against a fake gh: Dependabot-only merges skip with created=false, mixed or
 # human merges still release, a manual workflow_dispatch never skips, and a
@@ -113,6 +116,27 @@ jobs:
           CURRENT: ${{ steps.next.outputs.current }}
           VERSION: ${{ steps.next.outputs.version }}
         run: echo "Tags say $CURRENT; the next version is $VERSION."
+
+  mcp-check:
+    name: mcp-check
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: .github/actions/mcp-check
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce  # v7.2.0
+        with:
+          node-version: 24
+      - run: npm ci --ignore-scripts
+      - run: npx playwright install --with-deps webkit chromium
+      - name: Every fault is caught, and a good connector passes
+        env:
+          MCP_CHECK_BROWSERS: "1"
+        run: npm test
 
   release-version-check:
     name: release-version-check
