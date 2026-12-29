@@ -502,7 +502,7 @@ jobs:
                       break
           print("script=%s" % script)
           DETECT
-      - uses: voidzero-dev/setup-vp@12ac3887d08942687c0a9b09c59b320aacd7bf11  # v1.22.1
+      - uses: voidzero-dev/setup-vp@18364cd6654b7cbd8e66ce9e864c858e19681f28  # v1.23.1
         id: setup
         if: ${{ steps.detect.outputs.js == 'true' }}
         continue-on-error: ${{ !inputs.enforce }}
@@ -584,7 +584,7 @@ jobs:
           VITE_PLUS_VERSION: ${{ inputs.vite-plus-version }}
         shell: bash
         run: *detect
-      - uses: voidzero-dev/setup-vp@12ac3887d08942687c0a9b09c59b320aacd7bf11  # v1.22.1
+      - uses: voidzero-dev/setup-vp@18364cd6654b7cbd8e66ce9e864c858e19681f28  # v1.23.1
         id: setup
         if: ${{ steps.detect.outputs.js == 'true' }}
         continue-on-error: ${{ !inputs.enforce }}
@@ -643,7 +643,7 @@ jobs:
         if: ${{ steps.detect.outputs.js == 'true' && steps.detect.outputs.script == '' }}
         shell: bash
         run: echo "::notice::No 'ci:build' or 'build' script in package.json; nothing to build. Passing."
-      - uses: voidzero-dev/setup-vp@12ac3887d08942687c0a9b09c59b320aacd7bf11  # v1.22.1
+      - uses: voidzero-dev/setup-vp@18364cd6654b7cbd8e66ce9e864c858e19681f28  # v1.23.1
         id: setup
         if: ${{ steps.detect.outputs.js == 'true' && steps.detect.outputs.script != '' }}
         continue-on-error: ${{ !inputs.enforce }}

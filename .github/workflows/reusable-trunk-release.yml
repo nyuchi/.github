@@ -252,7 +252,7 @@ jobs:
       - name: Compute the next version
         id: v
         if: steps.dependabot.outputs.skip != 'true'
-        uses: nyuchi/.github/.github/actions/next-version@47bfa5e30d9710db9af02b266b5370c461732a35  # v0.44.0, knows the trunk channel
+        uses: nyuchi/.github/.github/actions/next-version@64f0ef5c2d63afe948c426c805a9c373fee41db1  # v0.44.0, knows the trunk channel
         with:
           channel: trunk
           bump: ${{ steps.bump.outputs.bump }}

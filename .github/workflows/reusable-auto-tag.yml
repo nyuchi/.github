@@ -281,7 +281,7 @@ jobs:
       - name: Check it against the versioning policy, or compute it
         id: policy
         if: steps.dependabot.outputs.skip != 'true'
-        uses: nyuchi/.github/.github/actions/next-version@47bfa5e30d9710db9af02b266b5370c461732a35  # v0.55.0
+        uses: nyuchi/.github/.github/actions/next-version@64f0ef5c2d63afe948c426c805a9c373fee41db1  # v0.56.0
         with:
           # The default branch under the name whose rule the pinned version
           # already holds: computed is a patch, a file may hold either.
