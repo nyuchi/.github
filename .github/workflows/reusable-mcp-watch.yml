@@ -1,0 +1,84 @@
+# Reusable workflow: check a live MCP connector on a schedule, and keep one
+# issue in the connector's own repository while it fails.
+#
+# The issue opens on the first failure, gets no comment for the same fault
+# again, and closes when the check passes. The check tries twice, so a passing
+# hiccup opens nothing.
+#
+# Caller, pinned to a commit like every org workflow:
+#
+#   on:
+#     schedule:
+#       - cron: "17 */6 * * *"
+#     workflow_dispatch:
+#   permissions:
+#     contents: read
+#   jobs:
+#     watch:
+#       permissions:
+#         contents: read
+#         issues: write   # one issue while the connector fails
+#       uses: nyuchi/.github/.github/workflows/reusable-mcp-watch.yml@<40-hex>  # main, <date>
+name: Reusable / MCP connector watch
+
+on:
+  workflow_call:
+    inputs:
+      settings:
+        description: The connector's settings file for the check.
+        type: string
+        default: .github/connector-check.json
+
+# No `permissions:` block: the job runs with what the caller grants.
+
+jobs:
+  watch:
+    name: Check the live connector
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce  # v7.2.0
+        with:
+          node-version: "24"
+
+      - name: Check it the way Claude uses it
+        id: check
+        continue-on-error: true
+        uses: nyuchi/.github/.github/actions/mcp-check@3bdbc5a517d99d0f458fe0bc7e79692ad33186be  # main, 2026-12-29
+        with:
+          settings: ${{ inputs.settings }}
+
+      - name: Open or close the issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          SETTINGS: ${{ inputs.settings }}
+          BROKEN: ${{ steps.check.outcome == 'failure' }}
+          FAILURE: ${{ steps.check.outputs.failure }}
+          RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          set -euo pipefail
+          title="The $(jq -r .name "$SETTINGS") connector fails its check"
+          open="$(gh issue list --state open --limit 200 --json number,title,author \
+            | jq -r --arg t "$title" '[.[] | select(.title == $t and .author.login == "app/github-actions")][0].number // empty')"
+          if [ "$BROKEN" = "true" ]; then
+            if [ -z "$open" ]; then
+              {
+                echo "The live connector failed the check that uses it the way Claude does, twice in a row."
+                echo
+                echo '```text'
+                printf '%s\n' "${FAILURE:-The check itself did not finish. See the run.}" | tr -d '`'
+                echo '```'
+                echo
+                echo "Run: $RUN. This issue closes by itself when the check passes."
+              } > "$RUNNER_TEMP/issue.md"
+              gh issue create --title "$title" --body-file "$RUNNER_TEMP/issue.md"
+            fi
+            exit 1
+          fi
+          if [ -n "$open" ]; then
+            gh issue close "$open" --comment "The check passes again: $RUN"
+          fi

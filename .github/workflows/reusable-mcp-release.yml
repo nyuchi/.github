@@ -1,0 +1,231 @@
+# Reusable workflow: put a new version of an MCP connector live, but only after
+# it has passed the check that uses it the way Claude does.
+#
+#   1. upload the new version; it gets no traffic
+#   2. add it to the deployment at 0% and check it on its real address
+#      (.github/actions/mcp-check, with Cloudflare's version override)
+#   3. switch all traffic to it, then the routes and schedules
+#   4. check the address once more, as everybody gets it now
+#
+# When step 2 fails, people keep the version they had. When step 4 fails, the
+# version before goes back live, and the run is red.
+#
+# A change to a Durable Object class can't be uploaded beside the live version
+# (Cloudflare's rule), and neither can the first version of a new Worker. For
+# those, run the caller by hand with `direct: true`: it deploys straight away
+# and then does step 4.
+#
+# Caller, pinned to a commit like every org workflow:
+#
+#   jobs:
+#     release:
+#       permissions:
+#         contents: read
+#       uses: nyuchi/.github/.github/workflows/reusable-mcp-release.yml@<40-hex>  # main, <date>
+#       with:
+#         worker: kweli-mcp
+#         install: npm ci
+#       secrets:
+#         CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+#         CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+#
+# No other job or service may deploy the same Worker: Workers Builds stays
+# disconnected from its main branch, or it goes live without the check.
+name: Reusable / MCP connector release
+
+on:
+  workflow_call:
+    inputs:
+      worker:
+        description: The Cloudflare Worker's name.
+        type: string
+        required: true
+      ref:
+        description: The commit to release. Empty is the commit of the run.
+        type: string
+        default: ""
+      settings:
+        description: The connector's settings file for the check.
+        type: string
+        default: .github/connector-check.json
+      working-directory:
+        description: The folder with the Wrangler configuration.
+        type: string
+        default: "."
+      environment:
+        description: The Wrangler environment, when the Worker is deployed from one.
+        type: string
+        default: ""
+      install:
+        description: How to install the repository's packages, run from its root.
+        type: string
+        default: npm ci
+      node-version:
+        type: string
+        default: "24"
+      before:
+        description: A command to run before the upload, such as deploying Workers this one is bound to.
+        type: string
+        default: ""
+      direct:
+        description: Deploy straight away, for a first version or a Durable Object change. By hand only.
+        type: boolean
+        default: false
+    secrets:
+      CLOUDFLARE_API_TOKEN:
+        required: true
+      CLOUDFLARE_ACCOUNT_ID:
+        required: true
+    outputs:
+      version:
+        description: The Worker version that is live now.
+        value: ${{ jobs.release.outputs.version }}
+
+permissions:
+  contents: read
+
+jobs:
+  release:
+    name: Check, then go live
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    # One at a time and in order; never stop one half-way.
+    concurrency:
+      group: mcp-release-${{ inputs.worker }}
+      cancel-in-progress: false
+    outputs:
+      version: ${{ steps.upload.outputs.version }}
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      WORKER: ${{ inputs.worker }}
+      WRANGLER_ENV: ${{ inputs.environment }}
+      SHA: ${{ inputs.ref || github.sha }}
+      WRANGLER_SEND_METRICS: "false"
+    defaults:
+      run:
+        shell: bash
+        working-directory: ${{ inputs.working-directory }}
+    steps:
+      - name: Require the deploy token
+        working-directory: "."
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
+            echo "::error::CLOUDFLARE_API_TOKEN or CLOUDFLARE_ACCOUNT_ID is not set for this repository, so nothing was released."
+            exit 1
+          fi
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          ref: ${{ env.SHA }}
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce  # v7.2.0
+        with:
+          node-version: ${{ inputs.node-version }}
+
+      - name: Install
+        working-directory: "."
+        env:
+          INSTALL: ${{ inputs.install }}
+        run: bash -euo pipefail -c "$INSTALL"
+
+      - name: Before the upload
+        if: inputs.before != ''
+        env:
+          BEFORE: ${{ inputs.before }}
+        run: bash -euo pipefail -c "$BEFORE"
+
+      - name: Find the version that is live
+        id: live
+        if: ${{ !inputs.direct }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          status="$(npx --no-install wrangler deployments status --name "$WORKER" --json)"
+          version="$(jq -r '.versions | max_by(.percentage) | .version_id' <<< "$status")"
+          [[ "$version" =~ ^[0-9a-f-]{36}$ ]] || { echo "::error::Could not tell which version is live."; exit 1; }
+          # Two merges close together can arrive here in the wrong order.
+          message="$(jq -r '.annotations["workers/message"] // ""' <<< "$status")"
+          if [[ "$message" =~ ^main\ ([0-9a-f]{7}) ]]; then
+            order="$(gh api "repos/$GITHUB_REPOSITORY/compare/$SHA...${BASH_REMATCH[1]}" --jq .status || true)"
+            if [ "$order" = "ahead" ]; then
+              echo "::error::A newer commit, ${BASH_REMATCH[1]}, is already live, so this one stays back."
+              exit 1
+            fi
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "Live now: $version"
+
+      - name: Upload the new version
+        id: upload
+        env:
+          DIRECT: ${{ inputs.direct }}
+          WRANGLER_OUTPUT_FILE_PATH: ${{ runner.temp }}/wrangler.ndjson
+        run: |
+          set -euo pipefail
+          args=(--message "main ${SHA::7}")
+          [ -z "$WRANGLER_ENV" ] || args+=(--env "$WRANGLER_ENV")
+          if [ "$DIRECT" = "true" ]; then
+            npx --no-install wrangler deploy "${args[@]}"
+          else
+            npx --no-install wrangler versions upload "${args[@]}"
+          fi
+          version="$(jq -rs 'map(select(.type == "version-upload" or .type == "deploy")) | last | .version_id' \
+            "$WRANGLER_OUTPUT_FILE_PATH")"
+          [[ "$version" =~ ^[0-9a-f-]{36}$ ]] || { echo "::error::Wrangler named no version."; exit 1; }
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+      - name: Put it beside the live version, with no traffic
+        id: stage
+        if: ${{ !inputs.direct }}
+        env:
+          NEW: ${{ steps.upload.outputs.version }}
+          OLD: ${{ steps.live.outputs.version }}
+        run: |
+          npx --no-install wrangler versions deploy "$NEW@0%" "$OLD@100%" --name "$WORKER" --yes \
+            --message "main ${SHA::7}: being checked, no traffic"
+
+      - name: Check it the way Claude uses it
+        if: ${{ !inputs.direct }}
+        uses: nyuchi/.github/.github/actions/mcp-check@3bdbc5a517d99d0f458fe0bc7e79692ad33186be  # main, 2026-12-29
+        with:
+          settings: ${{ inputs.settings }}
+          version: ${{ steps.upload.outputs.version }}
+          pictures: connector-card-before
+
+      - name: Go live
+        id: golive
+        if: ${{ !inputs.direct }}
+        env:
+          NEW: ${{ steps.upload.outputs.version }}
+        run: |
+          set -euo pipefail
+          npx --no-install wrangler versions deploy "$NEW@100%" --name "$WORKER" --yes --message "main ${SHA::7}"
+          args=()
+          [ -z "$WRANGLER_ENV" ] || args+=(--env "$WRANGLER_ENV")
+          npx --no-install wrangler triggers deploy "${args[@]}"
+
+      - name: Check the live address
+        id: after
+        uses: nyuchi/.github/.github/actions/mcp-check@3bdbc5a517d99d0f458fe0bc7e79692ad33186be  # main, 2026-12-29
+        with:
+          settings: ${{ inputs.settings }}
+          version: ${{ steps.upload.outputs.version }}
+          live: "true"
+          pictures: connector-card-live
+
+      - name: Keep the version people had
+        if: ${{ failure() && steps.stage.outcome == 'success' }}
+        env:
+          OLD: ${{ steps.live.outputs.version }}
+          WAS_LIVE: ${{ steps.golive.outcome }}
+        run: |
+          npx --no-install wrangler versions deploy "$OLD@100%" --name "$WORKER" --yes \
+            --message "main ${SHA::7} did not pass the connector check"
+          if [ "$WAS_LIVE" = "success" ]; then
+            echo "::error::The new version failed on the live address. The version before is live again."
+          else
+            echo "::error::The new version failed its check and never went live."
+          fi
