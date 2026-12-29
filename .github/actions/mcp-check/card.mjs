@@ -150,8 +150,8 @@ async function whole(frame) {
     sideways: document.documentElement.scrollWidth - innerWidth,
     height: innerHeight,
   }));
-  if (height < 40) return `it is only ${height} px high`;
   if (cut > 1) return `${cut} px at the bottom are cut off`;
+  if (height < 40) return `it is only ${height} px high`;
   if (sideways > 1) return `it is ${sideways} px too wide`;
   return true;
 }

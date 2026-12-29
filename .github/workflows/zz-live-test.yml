@@ -5,7 +5,7 @@ on:
 permissions:
   contents: read
 env:
-  MCP_CHECK_CLIENT: https://cdn.jsdelivr.net/gh/nyuchi/.github@mcpcheck/.github/actions/mcp-check/client.json
+  MCP_CHECK_CLIENT: https://raw.githubusercontent.com/mukoko-dev/kweli-mcp/claude/release-gate/connector-check-client.json
 jobs:
   live:
     runs-on: ubuntu-latest

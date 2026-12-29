@@ -7,7 +7,7 @@ import { createServer } from "node:http";
 export const SITE = "https://connector.test";
 const CARD = "ui://test/card";
 
-export const GOOD_CARD = `<!doctype html><html><body style="margin:0"><div id="app"><p id="t">Loading</p><button id="b" hidden>Open website</button></div>
+export const GOOD_CARD = `<!doctype html><html><body style="margin:0"><div id="app"><p id="t" style="margin:0;padding:30px 0">Loading</p><button id="b" hidden>Open website</button></div>
 <script>
 let n = 0; const waits = {};
 const send = (m) => parent.postMessage({ jsonrpc: "2.0", ...m }, "*");
