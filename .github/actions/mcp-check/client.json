@@ -1,9 +1,16 @@
 {
-  "client_id": "https://raw.githubusercontent.com/nyuchi/.github/claude/mcp-check/.github/actions/mcp-check/client.json",
+  "client_id": "https://cdn.jsdelivr.net/gh/nyuchi/.github@mcpcheck/.github/actions/mcp-check/client.json",
   "client_name": "Mukoko connector check",
   "client_uri": "https://github.com/nyuchi/.github",
-  "redirect_uris": ["https://claude.ai/api/mcp/auth_callback"],
-  "grant_types": ["authorization_code", "refresh_token"],
-  "response_types": ["code"],
+  "redirect_uris": [
+    "https://claude.ai/api/mcp/auth_callback"
+  ],
+  "grant_types": [
+    "authorization_code",
+    "refresh_token"
+  ],
+  "response_types": [
+    "code"
+  ],
   "token_endpoint_auth_method": "none"
 }

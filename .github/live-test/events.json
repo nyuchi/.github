@@ -1,1 +1,6 @@
-{"name":"Events","url":"https://events.mukoko.com/mcp","worker":"mukoko-events-mcp","read":{"tool":"events_near_me","arguments":{"city":"Harare"}}}
+{
+  "name": "Events",
+  "url": "https://events.mukoko.com/mcp",
+  "worker": "mukoko-events-mcp",
+  "read": { "tool": "events_near_me", "arguments": { "city": "Harare" } }
+}
