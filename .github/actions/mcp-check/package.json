@@ -1,0 +1,14 @@
+{
+  "name": "mcp-check",
+  "private": true,
+  "description": "Checks a remote MCP connector the way Claude uses it. See action.yml.",
+  "type": "module",
+  "scripts": {
+    "test": "node --test"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/client": "2.6.0",
+    "@modelcontextprotocol/ext-apps": "2.2.0",
+    "playwright": "1.66.1"
+  }
+}
