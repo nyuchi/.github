@@ -3,7 +3,7 @@
 ## The canonical documents
 
 Three documents, written by the Founder, define the ecosystem: the
-Architecture (5.0.3), the Manifesto (5.0.0) and the Order (5.1.0). Each lives in the `.github` repository of the
+Architecture (5.0.4), the Manifesto (5.0.0) and the Order (5.1.0). Each lives in the `.github` repository of the
 organisation that owns it:
 
 | Document                                                                                                      | Owner            | What it is                                                                                     |
