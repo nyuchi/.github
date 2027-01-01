@@ -61,4 +61,4 @@ points:
 
 The links to `nyuchi/ntl` and `nyuchi/siafudb` in NA-02 still
 resolve, because GitHub redirects transferred repositories; the
-repositories now live at `openNTL/ntl` and `siafuDB/siafudb`.
+repositories now live at `siafuDB/ntl` and `siafuDB/siafudb`.
