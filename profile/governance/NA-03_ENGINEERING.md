@@ -4,8 +4,8 @@
 
 | Field          | Value                        |
 | -------------- | ---------------------------- |
-| Version        | 1.8                          |
-| Effective date | 20 November 2026             |
+| Version        | 1.9                          |
+| Effective date | 1 January 2027               |
 | Status         | Approved and in force        |
 | Approved by    | Bryan Fawcett, Founder & CEO |
 
@@ -210,16 +210,18 @@ Review checks this.
 
 The platform has locked counts:
 
-- **17** Mukoko mini-apps
 - **7** data layers
 - **7** covenants
 - **40** interest categories
 - **12** manifesto sections
 - **3** sources of truth
 
-Engineers do not add an 18th mini-app or a 41st interest category
-through a pull request. These are canonical decisions that the
-Founder makes explicitly.
+Engineers do not add a 41st interest category through a pull
+request. That is a canonical decision that the Founder makes
+explicitly.
+
+Mini-apps are an open set, founded with seventeen. A new one is the
+Founder's decision, not a pull request's.
 
 The **Nyuchi Enterprise products** are **not** a locked count. The
 enterprise product line grows as the company builds and ships; it
@@ -737,6 +739,11 @@ All amendments are logged in the changelog below.
 
 ## Changelog
 
+- **v1.9** (1 January 2027) — Amendment: **removed "17 mini-apps"
+  from the §3.3 locked counts.** Mini-apps are an open set, founded
+  with seventeen, and a new one is the Founder's decision. The other
+  locked counts are unchanged. Amended by the Founder under NA-03
+  §13.
 - **v1.8** (20 November 2026) — Amendment: the four platform tokens
   are a proposed Mukoko project, not on the roadmap (§3.6). §3.6 no longer says the
   Bundu Foundation governs them, and its pointer to a Foundation

@@ -2,8 +2,8 @@
 
 ### The infrastructure under Mukoko, the Nyuchi products, and the Bundu commons
 
-**Version:** 5.0.2
-**Date:** November 2026
+**Version:** 5.0.3
+**Date:** January 2027
 **Type:** Technical Architecture Reference (canonical)
 **Supersedes:** Mukoko Platform Architecture v4.0.1, v4.0.2, and the v4.1.0 data-layer consolidation
 **Owner:** Nyuchi Africa (Private) Limited — operator of all infrastructure
@@ -12,6 +12,18 @@
 **Evidence date:** 2 October 2026 (public repositories, live domains, docs.nyuchi.com, docs.bundu.org, mzizi_db doctrine, Supabase project list)
 
 ---
+
+## v5.0.3 (1 January 2027)
+
+Owner decisions, 1 January 2027, so that this document, the other canonical documents and the public sites agree:
+
+- Status words (§1, and every table that uses one): **Production, Beta, Research preview, In planning** replace Live, Building, Designed and Goal.
+- Order of authority (§1): one owner per subject, instead of this document winning over every other.
+- Mini-apps (§2.1, §10) are an open set, founded with seventeen. The count is no longer locked.
+- Cloudflare D1 (§5 Layer 5, §16) is allowed for agent workloads and small public datasets, and is never a source of truth.
+- Shamwari (§3, §9, §16) uses several AI providers, and personal data never goes to any of them.
+- The Bundu Foundation (§2) governs and controls the IP. It can own it once it is registered.
+- Facts that moved: SiafuDB is 0.4.0 and on npm (§5, §13), Mzizi has five rungs (§14), and its registry is files, not a database (§5, §11).
 
 ## v5.0.2 (20 November 2026)
 
@@ -61,8 +73,8 @@ This is the canonical technical architecture of the ecosystem built by Nyuchi Af
 **Order of authority:**
 
 1. **Measured reality** — what a system reports about itself (a live query, a DNS record, a deployed manifest). A count that can be measured is quoted with a date, never asserted as a constant.
-2. **This document** — wins over every other document, including earlier versions and amendments.
-3. **Other documents** — the Manifesto, the Order, governance documents, product docs.
+2. **The owner of the subject** — one per subject. Technical design: this document. Names, owners and status: the [ecosystem record](https://standards.bundu.org/ecosystem.jsonld). Counts: the Bundu Order. Design and Ubuntu doctrine: Mzizi.
+3. **Every other document** — the Manifesto, governance documents, product docs, earlier versions and amendments.
 
 If this document and the running system disagree, the system is right and this document is wrong. Fix the document.
 
@@ -70,10 +82,12 @@ If this document and the running system disagree, the system is right and this d
 
 | Status | Meaning |
 |---|---|
-| **Live** | Deployed and serving real traffic today. |
-| **Building** | Code exists and is being worked on; partially deployed or behind flags. |
-| **Designed** | Specified and decided; little or no code yet. |
-| **Goal** | The direction we are building toward. Not started. Prerequisites listed. |
+| **Production** | Anyone it's for can use it today, and we keep it working. |
+| **Beta** | People outside the team can use it today, but it's unfinished, by invitation, or may change. |
+| **Research preview** | It works well enough to try and learn from. We don't promise it's right, or that it becomes a product. |
+| **In planning** | Nobody outside can use it yet, whether we're still deciding or already building. |
+
+Internal infrastructure takes the same words, and "anyone it's for" is then our own apps. A note in brackets can say how far planning has got, such as "being built", "designed" or "not started".
 
 ---
 
@@ -83,7 +97,7 @@ If this document and the running system disagree, the system is right and this d
 
 ```
 Bundu Foundation (Zimbabwe CLG — incorporation pending)
-│   Owns the IP: standards, doctrine, the Seven Minerals, documentation system
+│   Governs and controls the IP: standards, doctrine, the Seven Minerals, documentation system
 │   Projects: Mzizi · SiafuDB · NTL · ZIP (travel-info.co.zw)
 │             Harare Metro · Bundu Education
 │   Foundation-governed, Nyuchi-operated: Nyuchi Gov Tech
@@ -95,7 +109,7 @@ Nyuchi Africa (Private) Limited — operates everything that runs
 │             Logistics, Tools, Pay, Masasa, StationKit
 │
 Mukoko — the consumer surface (first tenant of Nyuchi infrastructure)
-    17 mini-apps (locked) · 4 substrate components · one Mukoko Account
+    Mini-apps: an open set, founded with seventeen · 4 substrate components · one Mukoko Account
     Barstool folded into Mukoko Kweli (no brands outside Mukoko)
     Proposed, not on the roadmap: the MUKOKO tokens (§19)
 ```
@@ -106,7 +120,7 @@ Recorded in the Bundu ecosystem ownership convention (v1.0.0, active):
 
 | Role | Holder | What it means |
 |---|---|---|
-| Owns the IP | **Bundu** | Standards, frameworks, research, the canonical palette, the semantic token schema, the documentation system. |
+| Governs and controls the IP | **Bundu** | Owns it once the Foundation is registered. Standards, frameworks, research, the canonical palette, the semantic token schema, the documentation system. |
 | Operates | **Nyuchi** | Anything that runs: databases, registry, MCP servers, build pipelines, billing, observability. |
 | Consumer surface | **Mukoko** | The apps people see and use. |
 | Siblings | Projects, products, initiatives | Sit under the ecosystem, not under each other. |
@@ -115,30 +129,30 @@ Recorded in the Bundu ecosystem ownership convention (v1.0.0, active):
 
 | Item | Status |
 |---|---|
-| Nyuchi Africa (Pvt) Ltd, Reg. 9281/2019 | **Live.** Directors: Bryan Fawcett, Michelle Lawson. ZWS classification J / 6209. |
-| Three-way voting lock (Founder · family holding company · Bundu Foundation) | **Designed.** M&A rebuild drafted; requires lawyer certification and the family holding company name. |
-| Bundu Foundation (CLG) | **Designed.** Separate registration after ZIMRA registration. PBO exemption later; dissolution clause must be revised first. |
-| Investor shares | **Designed.** Non-voting economic shares only. |
-| Tokens | **Proposed.** A Mukoko project, not on the roadmap; no issuer is set. The design is kept in §19. |
+| Nyuchi Africa (Pvt) Ltd, Reg. 9281/2019 | **In force.** Directors: Bryan Fawcett, Michelle Lawson. ZWS classification J / 6209. |
+| Three-way voting lock (Founder · family holding company · Bundu Foundation) | **In planning.** M&A rebuild drafted; requires lawyer certification and the family holding company name. |
+| Bundu Foundation (CLG) | **In planning.** Separate registration after ZIMRA registration. PBO exemption later; dissolution clause must be revised first. |
+| Investor shares | **In planning.** Non-voting economic shares only. |
+| Tokens | **Not planned.** An idea only, not on the roadmap; no issuer is set. The design is kept in §19. |
 
 ---
 
 ## 3. Status at a Glance
 
-| Area | Live today | Target |
+| Area | Production today | Target |
 |---|---|---|
 | Identity | WorkOS AuthKit at `accounts.mukoko.com`, MFA on the hosted page, one shared session across apps | Same, plus pod-bound identity (MIT) |
-| API | FastAPI gateway at `api.nyuchi.com/v1` on Fly.io (Nyuchi API v4.1.0) | Plus `api.mukoko.com` consumer gateway (Building — no DNS yet) |
+| API | FastAPI gateway at `api.nyuchi.com/v1` on Fly.io (Nyuchi API v4.1.0) | Plus `api.mukoko.com` consumer gateway (In planning, being built — no DNS yet) |
 | Relational | Supabase PostgreSQL 17 — four projects | Same |
 | Non-relational | MongoDB Atlas (Atlas Search + Vector Search) | MongoDB at current scale; ScyllaDB / Cassandra when operations reach billions |
-| Personal sovereign | — (personal data is platform-readable today) | Honeycomb Pod (Goal) |
+| Personal sovereign | — (personal data is platform-readable today) | Honeycomb Pod (In planning, not started) |
 | Sync | — | SiafuDB Graph Sync Protocol (RxDB interim) |
 | Events / orchestration | Cloudflare Queues and Cron (Fundi), Fly.io pipelines, WorkOS webhooks | NATS + Redpanda + Maestro |
 | Edge | Cloudflare Workers (MCP servers, gateways, Fundi), R2, AI Gateway, AI Search | Plus Geographic and User Durable Objects |
 | Device | Browser and PWA storage; one Expo client in draft (interim) | SiafuDB embedded on device, inside native shells |
 | Search | MongoDB Atlas Search; Cloudflare AI Search (docs) | Apache Doris for all search |
 | Open data | Validated weather observations onward to Open-Meteo; CC BY 4.0 travel content | Flink privacy filter → Doris open commons |
-| AI | Shamwari features using Anthropic Claude via Cloudflare AI Gateway | Plus a localised Shamwari model and on-device inference |
+| AI | Shamwari, using several AI providers routed through a gateway | Plus a localised Shamwari model and on-device inference |
 | Web | Next.js 15/16 on Vercel; Astro for docs and Learning | Astro + Rust/WASM core |
 | Mobile | Web apps and PWAs | Native UI per surface (Swift, Kotlin, ArkTS) over a shared Rust core |
 
@@ -150,9 +164,9 @@ The count is locked at three: two platform, one personal. The technologies chang
 
 | # | Source | Technology | Status | Holds |
 |---|---|---|---|---|
-| 1 | Platform relational | **Supabase / PostgreSQL 17** | Live | Identity anchors, entity roots, memberships, the 40 interest categories, financial records (isolated), foreign-key roots for everything else. |
-| 2 | Platform non-relational | **MongoDB Atlas** | Live | Operational content and community data: events, articles, places, weather, AI context, every mini-app's documents. |
-| 3 | Personal sovereign | **Honeycomb Pod** (substrate TBD; SiafuDB designed as its storage engine) | Goal | Verified users' personal data, Twin memory, preferences — accessible only with the user's keys. |
+| 1 | Platform relational | **Supabase / PostgreSQL 17** | Production | Identity anchors, entity roots, memberships, the interest categories, financial records (isolated), foreign-key roots for everything else. |
+| 2 | Platform non-relational | **MongoDB Atlas** | Production | Operational content and community data: events, articles, places, weather, AI context, every mini-app's documents. |
+| 3 | Personal sovereign | **Honeycomb Pod** (substrate TBD; SiafuDB designed as its storage engine) | In planning (not started) | Verified users' personal data, Twin memory, preferences — accessible only with the user's keys. |
 
 **Until the pod exists**, personal data is held platform-side, platform-readable, under policy. We say so plainly. The architectural guarantee in the Manifesto's first covenant becomes real when Source 3 ships; until then it is a policy guarantee.
 
@@ -167,7 +181,7 @@ Recorded in the Doctrine v3.5 substrate decision (21 May 2026, active). It inter
 | `community` | Basa | MongoDB (operational primary) | Community-shared |
 | `platform-open` | Nhaka | Apache Doris, fed through the Flink privacy filter | Public-open |
 
-`personal` and `personal-sovereign` are one category at two points in time: data starts platform-readable and migrates to the pod at verification. Because the pod is a Goal, every user is in `personal` today.
+`personal` and `personal-sovereign` are one category at two points in time: data starts platform-readable and migrates to the pod at verification. Because the pod is still in planning, every user is in `personal` today.
 
 ---
 
@@ -177,30 +191,30 @@ The count is locked at seven. Each layer keeps its covenant and stakeholder. Eac
 
 | Layer | Covenant | Stakeholder | Now | Target | Status |
 |---|---|---|---|---|---|
-| 1. Pod | "Your data is yours." | The individual | Nothing deployed | Honeycomb Pod; SiafuDB storage engine; substrate TBD | Goal |
-| 2. Relational | "The platform is structured and trustworthy." | The platform | Supabase PG17 — 4 projects | Same | Live |
-| 3. Document | "All content has a home." | The creator and the community | MongoDB Atlas | MongoDB → ScyllaDB/Cassandra at scale | Live |
-| 4. Orchestration | "Everything flows where it is needed." | The connected ecosystem | Queues, cron, webhooks, Fly pipelines | NATS + Redpanda + Maestro + SiafuDB sync | Designed |
-| 5. Edge | "Responses are instant." | The active web user | Cloudflare Workers, R2, KV, AI Gateway | Plus Geographic and User Durable Objects | Building |
-| 6. Device | "The app works without internet." | The user in the village | Browser and PWA storage | SiafuDB embedded, native shells | Designed |
-| 7. Open Data | "Africa's knowledge belongs to Africa." | The continent | Weather observations to Open-Meteo; CC BY content | Flink → Doris + analytical intelligence system | Designed |
+| 1. Pod | "Your data is yours." | The individual | Nothing deployed | Honeycomb Pod; SiafuDB storage engine; substrate TBD | In planning (not started) |
+| 2. Relational | "The platform is structured and trustworthy." | The platform | Supabase PG17 — 4 projects | Same | Production |
+| 3. Document | "All content has a home." | The creator and the community | MongoDB Atlas | MongoDB → ScyllaDB/Cassandra at scale | Production |
+| 4. Orchestration | "Everything flows where it is needed." | The connected ecosystem | Queues, cron, webhooks, Fly pipelines | NATS + Redpanda + Maestro + SiafuDB sync | In planning (designed) |
+| 5. Edge | "Responses are instant." | The active web user | Cloudflare Workers, R2, KV, AI Gateway | Plus Geographic and User Durable Objects | Production |
+| 6. Device | "The app works without internet." | The user in the village | Browser and PWA storage | SiafuDB embedded, native shells | In planning (designed) |
+| 7. Open Data | "Africa's knowledge belongs to Africa." | The continent | Weather observations to Open-Meteo; CC BY content | Flink → Doris + analytical intelligence system | In planning (designed) |
 
 ### Layer 1 — The Pod
 
-**Status: Goal.** Nothing is deployed. The pod is where verified personal data will live, cryptographically bound to the person's MIT. Three node types remain the design (consumer, business, infrastructure).
+**Status: In planning (not started).** Nothing is deployed. The pod is where verified personal data will live, cryptographically bound to the person's MIT. Three node types remain the design (consumer, business, infrastructure).
 
 **Prerequisites before work starts:** pod substrate decision (Ceramic / ComposeDB vs. alternatives, under evaluation); SiafuDB Graph Sync Protocol reaching a usable release; identity verification at tier 2+ in production; the token and Foundation legal path.
 
 ### Layer 2 — The Relational Layer (Supabase / PostgreSQL 17)
 
-**Status: Live.** Supabase stores relational metadata: UUIDs, foreign keys, status flags, and references to MongoDB documents. Content does not live here.
+**Status: Production.** Supabase stores relational metadata: UUIDs, foreign keys, status flags, and references to MongoDB documents. Content does not live here.
 
 | Project | ID | Region | Role | Observed (2 Oct 2026) |
 |---|---|---|---|---|
 | `nyuchi_relational_db` | `ponbvierjjqsbvvkkafl` | eu-west-1 | **Primary.** Identity and entity roots. | `identity.persons` (12 rows; written only by the WorkOS webhook and the owner's profile edit), `entity.entities` (12,845), `entity.memberships` (14), `engagement.interest_categories` (40), topics and mappings, `identity.person_interests` |
 | `nyuchi_pay_db` | `naqcjejomizwthgdzomp` | eu-west-2 | Financial substrate, true isolate | Not inspected in this pass |
 | `shamwari_ai_db` | `hxjblxsheosjbjqgmlhx` | eu-west-1 | Shamwari AI data | Not inspected in this pass |
-| `mzizi_db` | `grjsboqkaywpwatvrzmy` | ap-southeast-1 | Mzizi registry, doctrine, tokens, Ubuntu pillars and principles | Serves mzizi.dev and the Mzizi MCP |
+| `mzizi_db` | `grjsboqkaywpwatvrzmy` | ap-southeast-1 | The Mzizi console's own state | The registry, doctrine, tokens and Ubuntu pillars are files in `mzizi-dev/mzizi-registry`. mzizi.dev, the API and the MCP read those files, not this project (1 January 2027) |
 
 **Rules carried forward:** Schema.org compliance (§16). `apply_migration` over `execute_sql` for schema changes. No writes without explicit approval. Platform tier comes from WorkOS organisation claims alone; entity memberships grant entity-scoped capabilities only.
 
@@ -219,7 +233,7 @@ The relational layer is now deliberately thin: identity and entity roots, member
 
 ### Layer 3 — The Document Layer (MongoDB Atlas)
 
-**Status: Live.** MongoDB Atlas is the non-relational operational primary for every live product.
+**Status: Production.** MongoDB Atlas is the non-relational operational primary for every live product.
 
 | Product | What MongoDB holds |
 |---|---|
@@ -236,15 +250,15 @@ The relational layer is now deliberately thin: identity and entity roots, member
 
 ### Layer 4 — The Orchestration Layer
 
-**Status: Designed.** Layer 4 moves data, events, and work between the sources of truth. It is a set of pipes, never a warehouse.
+**Status: In planning (designed).** Layer 4 moves data, events, and work between the sources of truth. It is a set of pipes, never a warehouse.
 
 | Component | Role | Licence | Status |
 |---|---|---|---|
-| **SiafuDB Graph Sync Protocol** | Canonical sync — bidirectional, CRDT-inspired subgraph replication to device, edge, and pod | Apache 2.0 (first-party Bundu project) | Designed (SiafuDB 0.1.0 pre-release) |
-| RxDB (Mongo-native replication) | Interim sync until SiafuDB ships | MIT core | Designed |
-| **NATS** | Service mesh, event bus, RPC, ephemeral KV | Apache 2.0 | Designed |
-| **Redpanda** | High-throughput, Kafka-compatible streaming into Flink | BSL (source-available) | Designed |
-| **Netflix Maestro** | Workflow orchestration: subscriptions, multi-step workflows, ML scheduling, lifecycle migrations | Apache 2.0 | Designed |
+| **SiafuDB Graph Sync Protocol** | Canonical sync — bidirectional, CRDT-inspired subgraph replication to device, edge, and pod | Apache 2.0 (first-party Bundu project) | In planning (designed; SiafuDB itself is 0.4.0) |
+| RxDB (Mongo-native replication) | Interim sync until SiafuDB ships | MIT core | In planning (designed) |
+| **NATS** | Service mesh, event bus, RPC, ephemeral KV | Apache 2.0 | In planning (designed) |
+| **Redpanda** | High-throughput, Kafka-compatible streaming into Flink | BSL (source-available) | In planning (designed) |
+| **Netflix Maestro** | Workflow orchestration: subscriptions, multi-step workflows, ML scheduling, lifecycle migrations | Apache 2.0 | In planning (designed) |
 
 **What actually orchestrates today:** Cloudflare Queues and Cron Triggers (Fundi), the Fly.io + Cloudflare ingestion pipeline (News), WorkOS webhooks into `identity.persons`, Vercel and Cloudflare build triggers. The Supabase `service_bus` federation and its sync schemas are **retired**: the outlier projects they connected were removed when their data consolidated into MongoDB, so there is nothing left to federate. Cross-product events will run on Layer 4 (NATS + Redpanda) when it is built.
 
@@ -252,9 +266,9 @@ The relational layer is now deliberately thin: identity and entity roots, member
 
 ### Layer 5 — The Edge Layer (Cloudflare)
 
-**Status: Building.** Managed edge primitives are caches and stateless compute. Nothing at the edge is a source of truth.
+**Status: Production.** The Geographic and User Durable Objects are in planning. Managed edge primitives are caches and stateless compute. Nothing at the edge is a source of truth.
 
-| Primitive | Live use today | Designed use |
+| Primitive | In production today | Planned use |
 |---|---|---|
 | Workers | `mukoko-events-mcp` (`events.mukoko.com/mcp`), `mukoko-news-gateway` (`news.mukoko.dev/mcp`), `nyuchi-docs` site and `docs.nyuchi.com/mcp`, `shamwari-docs-ai`, Fundi (`fundi.nyuchi.dev`), `mongodb-mcp`, `mcp-ynab` | API gateway routing |
 | Durable Objects | Fundi agent state | 54 Geographic DOs (country level, scaling to city on demand); ephemeral User DOs (7-day TTL) |
@@ -263,41 +277,41 @@ The relational layer is now deliberately thin: identity and entity roots, member
 | AI Gateway | Fronts Shamwari model calls | Same |
 | AI Search | Docs Ask-AI corpus | Replaced by Doris for platform search |
 
-D1 is not part of the architecture.
+D1 is allowed for agent workloads and small public datasets. It is never a source of truth.
 
 ### Layer 6 — The Device Layer
 
-**Status: Designed.** The target is **SiafuDB** — an embedded property graph database in pure Rust, compiled natively to iOS, Android, WASM and desktop, with HNSW vector search, graph algorithms, and the Graph Sync Protocol. This resolves the v4.1.0 "Layer 6 TBD" question; the device holds a graph because the person is a graph.
+**Status: In planning (designed).** The target is **SiafuDB** — an embedded property graph database in pure Rust, compiled natively to iOS, Android, WASM and desktop, with HNSW vector search, graph algorithms, and the Graph Sync Protocol. This resolves the v4.1.0 "Layer 6 TBD" question; the device holds a graph because the person is a graph.
 
 **Today:** web apps and PWAs use browser storage (Zustand `persist` in Weather); the Expo client uses secure storage. Offline resilience in live apps comes from fallback chains, not a device database.
 
 ### Layer 7 — The Open Data Layer
 
-**Status: Designed.** The target is unchanged from v4.0.2: Apache Flink consumes the event stream, strips PII, and writes to Apache Doris, which becomes the live search engine, the analytics engine, and the open data commons. The analytical intelligence system on top (Ray, MLflow, Feast, Great Expectations, the Analytical Agent, the Consumer Search API) follows tri-mode at every component.
+**Status: In planning (designed).** The target is unchanged from v4.0.2: Apache Flink consumes the event stream, strips PII, and writes to Apache Doris, which becomes the live search engine, the analytics engine, and the open data commons. The analytical intelligence system on top (Ray, MLflow, Feast, Great Expectations, the Analytical Agent, the Consumer Search API) follows tri-mode at every component.
 
-**What is live in the Nhaka direction today:**
+**What runs in the Nhaka direction today:**
 
 | Flow | Status |
 |---|---|
-| StationKit and community weather observations, validated and published onward to Open-Meteo | Live (pilot) |
-| `travel-info.co.zw` content under CC BY 4.0 | Live |
-| `observability_events.metadata` CHECK constraint enforcing no-PII at schema level (mzizi_db) | Live |
-| Search through Doris | Designed — Atlas Search and AI Search serve today |
+| StationKit and community weather observations, validated and published onward to Open-Meteo | Beta (pilot) |
+| `travel-info.co.zw` content under CC BY 4.0 | Production |
+| `observability_events.metadata` CHECK constraint enforcing no-PII at schema level (mzizi_db) | Production |
+| Search through Doris | In planning (designed) — Atlas Search and AI Search serve today |
 
 ---
 
 ## 6. Identity
 
-**Status: Live.** WorkOS is the authentication provider. One WorkOS environment, per-app AuthKit applications, required MFA on the hosted page, and a shared session that gives continuous sign-in across apps. The consumer brand is **Mukoko Account** — "One login for the whole ecosystem."
+**Status: Production.** WorkOS is the authentication provider. One WorkOS environment, per-app AuthKit applications, required MFA on the hosted page, and a shared session that gives continuous sign-in across apps. The consumer brand is **Mukoko Account** — "One login for the whole ecosystem."
 
 ### The four hosts
 
 | Host | What it is | Status |
 |---|---|---|
-| `accounts.mukoko.com` | The WorkOS **AuthKit issuer** — the OAuth 2.1 authorization server (`/.well-known/openid-configuration`, `/oauth2/*`, JWKS, DCR) | Live (moved here in the Aug 2026 migration) |
-| `auth.mukoko.com` | The WorkOS **auth API** — SDK calls and JWKS fetches. Not an issuer. | Live |
-| `api.nyuchi.com` | The Nyuchi API gateway. Nothing to do with WorkOS. | Live |
-| `api.mukoko.com` | A separate Mukoko gateway, not yet shipped. Not legacy — it has never served traffic. | Building (no DNS) |
+| `accounts.mukoko.com` | The WorkOS **AuthKit issuer** — the OAuth 2.1 authorization server (`/.well-known/openid-configuration`, `/oauth2/*`, JWKS, DCR) | Production (moved here in the Aug 2026 migration) |
+| `auth.mukoko.com` | The WorkOS **auth API** — SDK calls and JWKS fetches. Not an issuer. | Production |
+| `api.nyuchi.com` | The Nyuchi API gateway. Nothing to do with WorkOS. | Production |
+| `api.mukoko.com` | A separate Mukoko gateway, not yet shipped. Not legacy — it has never served traffic. | In planning (being built, no DNS) |
 
 **Rules:** point issuer variables at `accounts.mukoko.com`, never at the auth API. `identity.nyuchi.com` has no DNS record; anything naming it is broken. The platform JWT is minted by `/v1/auth/workos/*` after AuthKit sign-in. `identity.persons` is written only by the WorkOS webhook and the owner's own profile edit.
 
@@ -311,7 +325,7 @@ D1 is not part of the architecture.
 
 ### 7.1 `api.nyuchi.com`
 
-**Status: Live.** FastAPI on Fly.io, public release name **Nyuchi API v4.1.0**. One versioned base URL; every product lives under `/v1/<product>/*` backed by its own database. A namespace returns `503` with a stable body when its database is not configured — treat it as "feature flag off".
+**Status: Production.** FastAPI on Fly.io, public release name **Nyuchi API v4.1.0**. One versioned base URL; every product lives under `/v1/<product>/*` backed by its own database. A namespace returns `503` with a stable body when its database is not configured — treat it as "feature flag off".
 
 | Namespace | Purpose |
 |---|---|
@@ -332,7 +346,7 @@ D1 is not part of the architecture.
 
 ### 7.2 The Nyuchi Console — `platform.nyuchi.com`
 
-**Status: Live.** Workspaces, projects, roles (Admin / Member / Viewer, custom roles on higher tiers), audit logs, API keys, analytics dashboards and reports. The Console implementation lives in `nyuchi/mukoko-platform`.
+**Status: Production.** Workspaces, projects, roles (Admin / Member / Viewer, custom roles on higher tiers), audit logs, API keys, analytics dashboards and reports. The Console implementation lives in `nyuchi/mukoko-platform`.
 
 ---
 
@@ -371,10 +385,10 @@ Core        SiafuDB · Graph Sync · NTL · Mzizi N4 safety gates · N5 resilien
 
 | Surface | UI | Rust binding | Status |
 |---|---|---|---|
-| Web | **Astro** | Rust compiled to WASM via wasm-bindgen | Designed. Astro is live today for `docs.nyuchi.com` and `learning.nyuchi.com`; the Rust/WASM core is not yet wired into any surface. |
-| iOS | Swift / SwiftUI | UniFFI | Designed |
-| Android | Kotlin / Jetpack Compose | UniFFI | Designed |
-| HarmonyOS | ArkTS / ArkUI | ohos-rs (Node-API) or ani-rs (ArkTS 1.2 native interface) | Designed |
+| Web | **Astro** | Rust compiled to WASM via wasm-bindgen | In planning (designed). Astro is in production today for `docs.nyuchi.com` and `learning.nyuchi.com`; the Rust/WASM core is not yet wired into any surface. |
+| iOS | Swift / SwiftUI | UniFFI | In planning (designed) |
+| Android | Kotlin / Jetpack Compose | UniFFI | In planning (designed) |
+| HarmonyOS | ArkTS / ArkUI | ohos-rs (Node-API) or ani-rs (ArkTS 1.2 native interface) | In planning (designed) |
 
 This matches Mzizi's own direction: N4 (safety) and N5 (resilience) are designated Rust-as-shared-core, and N7 (shell) is where the core is initialised once per app.
 
@@ -391,12 +405,12 @@ Decision: build native UI per surface over the Rust core now; keep Dioxus under 
 
 | Item | Status |
 |---|---|
-| Next.js apps on Vercel (Mukoko Events, News, Weather, Kweli) | Live — current state. Migrating to Astro **incrementally**, one app at a time, each migration its own reviewable change. Order to be set per app. |
-| Astro sites (docs, Learning) | Live |
-| Installable PWAs (Mukoko Events, Weather) | Live |
-| `mukoko-weather-mobile` — Expo SDK 56 / React Native 0.85, Android internal track (draft), not in either store | Building — **interim only**, to be replaced by native clients |
-| Native clients per surface over the Rust core | Designed |
-| Two-tier mini-app model and `@mukoko/bridge` | Designed — to be re-specified against the Rust core |
+| Next.js apps on Vercel (Mukoko Events, News, Weather, Kweli) | Production — current state. Migrating to Astro **incrementally**, one app at a time, each migration its own reviewable change. Order to be set per app. |
+| Astro sites (docs, Learning) | Production |
+| Installable PWAs (Mukoko Events, Weather) | Production |
+| `mukoko-weather-mobile` — Expo SDK 56 / React Native 0.85, Android internal track (draft), not in either store | In planning (being built) — **interim only**, to be replaced by native clients |
+| Native clients per surface over the Rust core | In planning (designed) |
+| Two-tier mini-app model and `@mukoko/bridge` | In planning (designed) — to be re-specified against the Rust core |
 
 ---
 
@@ -404,42 +418,43 @@ Decision: build native UI per surface over the Rust core now; keep Dioxus under 
 
 | Item | Status |
 |---|---|
-| Inline AI summaries, follow-up chat, AI explore search (Weather) | Live |
-| Event discovery and description writing (Mukoko Events) | Live |
-| Docs Ask-AI (`shamwari-docs-ai` over Cloudflare AI Search) | Live |
+| Inline AI summaries, follow-up chat, AI explore search (Weather) | Production |
+| Event discovery and description writing (Mukoko Events) | Production |
+| Docs Ask-AI (`shamwari-docs-ai` over Cloudflare AI Search) | Production |
 | Shamwari full-viewport chat (Weather) | Paused behind a flag |
 | Retrieval | Atlas Vector Search |
-| Model | Anthropic Claude via Cloudflare AI Gateway (proprietary, managed) |
-| Localised Shamwari model (`shamwari-ai`) | Designed |
-| On-device inference | Goal (depends on Layer 6) |
+| Shamwari AI, the companion at shamwari.ai | Research preview |
+| Model | Several providers, routed through a gateway. Personal data never goes to any of them. |
+| Localised Shamwari model (`shamwari-ai`) | In planning (designed) |
+| On-device inference | In planning (not started; depends on Layer 6) |
 
 Model identifiers are deliberately not committed in product repositories.
 
 ---
 
-## 10. The Seventeen Mini-Apps
+## 10. The Mini-Apps: An Open Set
 
-The count is locked at seventeen. Each operates in Musha, Basa, and Nhaka. Status reflects evidence on 2 October 2026.
+Mukoko was founded with seventeen. The set is open: a new one joins when it meets the Order. Each operates in Musha, Basa, and Nhaka. Evidence is from 2 October 2026, and status from 1 January 2027.
 
 | # | Mini-app | Layer of life | Live surface | Status |
 |---|---|---|---|---|
-| 1 | Campfire | Communication | — | **Designed.** The anchor role is designed; `nyuchi/campfire` is an unmodified fork of 37signals' Campfire with lint configuration only. |
-| 2 | Pulse | Discovery | — | Designed |
-| 3 | Mukoko News | Journalism | `news.mukoko.com` (v4.58.0), MCP at `news.mukoko.dev/mcp` | **Live.** All 54 AU states in scope; live coverage is a measured query, not a constant. |
-| 4 | Bytes | Creator Video | — | Designed. (NewsBytes, a vertical headline feed inside News, is not Bytes.) |
-| 5 | Circles | Community | Inside Mukoko Events | **Building.** Community groups live alongside events; no standalone surface. |
-| 6 | Novels | Publishing | — | Designed. Strategy: lead with serialised audio and short vertical drama. |
-| 7 | Mukoko Events | Gathering | `events.mukoko.com` (`nhimbe.com` is being redirected to it), admin, MCP | **Live.** Clearest near-term revenue path. NFT ticketing dropped. |
-| 8 | BushTrade | Commerce | `bushtrade.co.zw` | Domain live; application state not verified in this pass. |
-| 9 | Places (Mukoko Kweli) | Geography | `kweli.mukoko.com` | **Live.** The Africa Trust Platform: place, organisation and person verification; 15k+ places across 21 countries; sole verification surface. Barstool's hospitality reviews and discovery are folded into Kweli's wider scope. |
-| 10 | Transport | Movement | — | Designed (Harare Metro has no live domain). |
-| 11 | Planner | Organisation | — | Designed |
-| 12 | Mukoko Lingo | Language | `lingo.mukoko.com` | Domain live; data consolidated into MongoDB with the removal of `mukoko_lingo_db`. |
-| 13 | Weather | Environment | `weather.mukoko.com`, Station Console, StationKit pilot | **Live.** 265 seed locations across 64 countries; four-stage fallback chain. |
-| 14 | Wallet | Economics | `nyuchi_pay_db`, `/v1/pay/*` | **Building.** Stored value requires RBZ authorisation or a licensed partner; safeguarding is non-negotiable. |
-| 15 | Jobs | Employment | — | Designed |
-| 16 | Health | Wellness | — | Designed |
-| 17 | Mukoko ID (Mukoko Account) | Identity | `accounts.mukoko.com` | **Live** |
+| 1 | Campfire | Communication | — | **In planning.** The anchor role is designed; `nyuchi/campfire` is an unmodified fork of 37signals' Campfire with lint configuration only. |
+| 2 | Pulse | Discovery | — | In planning |
+| 3 | Mukoko News | Journalism | `news.mukoko.com` (v4.58.0), MCP at `news.mukoko.dev/mcp` | **Production.** All 54 AU states in scope; live coverage is a measured query, not a constant. |
+| 4 | Bytes | Creator Video | — | In planning. (NewsBytes, a vertical headline feed inside News, is not Bytes.) |
+| 5 | Circles | Community | Inside Mukoko Events | **Beta.** Community groups sit alongside events; no standalone surface. |
+| 6 | Novels | Publishing | — | In planning. Strategy: lead with serialised audio and short vertical drama. |
+| 7 | Mukoko Events | Gathering | `events.mukoko.com` (`nhimbe.com` is being redirected to it), admin, MCP | **Production.** Clearest near-term revenue path. NFT ticketing dropped. |
+| 8 | BushTrade | Commerce | `bushtrade.co.zw` | **Beta.** |
+| 9 | Places (Mukoko Kweli) | Geography | `kweli.mukoko.com` | **Production.** The Africa Trust Platform: place, organisation and person verification; 15k+ places across 21 countries; sole verification surface. Barstool's hospitality reviews and discovery are folded into Kweli's wider scope. |
+| 10 | Transport | Movement | — | In planning (Harare Metro has no live domain). |
+| 11 | Planner | Organisation | — | In planning |
+| 12 | Mukoko Lingo | Language | `lingo.mukoko.com` | **Beta.** Data consolidated into MongoDB with the removal of `mukoko_lingo_db`. |
+| 13 | Weather | Environment | `weather.mukoko.com`, Station Console, StationKit pilot | **Production.** 265 seed locations across 64 countries; four-stage fallback chain. |
+| 14 | Wallet | Economics | `nyuchi_pay_db`, `/v1/pay/*` | **In planning (being built).** Stored value requires RBZ authorisation or a licensed partner; safeguarding is non-negotiable. |
+| 15 | Jobs | Employment | — | In planning |
+| 16 | Health | Wellness | — | In planning |
+| 17 | Mukoko ID (Mukoko Account) | Identity | `accounts.mukoko.com` | **Production** |
 
 ---
 
@@ -449,10 +464,10 @@ The count is locked at four.
 
 | Component | Role | Status |
 |---|---|---|
-| **Digital Twin** | Your own AI: personal data, AI companion, and identity unified in the pod | **Goal.** Not started. Depends on Layer 1, Layer 6, verified identity, and on-device inference. |
-| **Mukoko Home** | Ambient agentic surface (Pulse v2) | **Goal.** Depends on the Twin. |
-| **MUKOKO Token** | Four tokens: MIT, MXT, NST, NHC | **Proposed:** a proposed Mukoko project, not on the roadmap. The design is kept in §19. |
-| **Ubuntu Layer** | Contribution scoring, badges, missions, governance | **Designed.** Ubuntu Pillars and Principles are live as canonical data in `mzizi_db`; `/v1/ubuntu` namespace exists. |
+| **Digital Twin** | Your own AI: personal data, AI companion, and identity unified in the pod | **In planning.** Not started. Depends on Layer 1, Layer 6, verified identity, and on-device inference. |
+| **Mukoko Home** | Ambient agentic surface (Pulse v2) | **In planning.** Not started. Depends on the Twin. |
+| **MUKOKO Token** | Four tokens: MIT, MXT, NST, NHC | **Not planned:** an idea only, not on the roadmap. The design is kept in §19. |
+| **Ubuntu Layer** | Contribution scoring, badges, missions, governance | **In planning.** Ubuntu Pillars and Principles are published as canonical data in the Mzizi registry; `/v1/ubuntu` namespace exists. |
 
 ---
 
@@ -460,17 +475,17 @@ The count is locked at four.
 
 Nyuchi products are standalone products, acquisition doors into Mukoko, and professional surfaces of the same ecosystem. The set is **not count-locked**. The market decides what earns a place.
 
-| Product | Live surface / repo | Status |
+| Product | Surface / repo | Status |
 |---|---|---|
-| API Platform | `api.nyuchi.com`, Console at `platform.nyuchi.com` | Live |
-| Web Services | `services.nyuchi.com`, client work | Live |
-| Learning | `learning.nyuchi.com`; Toddle Enhancement Extension | Live |
-| Medical | — | Designed. Slow B2B; needs a patient-flow or financing hook. |
-| Logistics | `/v1/logistics` | Building |
-| Tools | Mailsense (Chrome extension, unpacked), Workspace Tools (Gmail add-on, signatures), Auto SEO Manager (WordPress), Calendar overlay, MCP servers (YNAB, MongoDB) | Live (varied) |
-| Pay | `nyuchi_pay_db`, `/v1/pay/*` | Building |
-| Masasa | MDM Linux | Designed |
-| StationKit | `nyuchi.com/stationkit`, `weatherstations.nyuchi.com` | **Building.** Pilot and fleet console live; firmware and hardware designs not yet in the repo. Positioned as B2B data licensing funded by DFI and grant capital. |
+| API Platform | `api.nyuchi.com`, Console at `platform.nyuchi.com` | Production |
+| Web Services | `services.nyuchi.com`, client work | Production |
+| Learning | `learning.nyuchi.com`; Toddle Enhancement Extension | Production |
+| Medical | — | In planning. Slow B2B; needs a patient-flow or financing hook. |
+| Logistics | `/v1/logistics`, `rentals.nyuchi.com` | Beta |
+| Tools | Mailsense (Chrome extension, unpacked), Workspace Tools (Gmail add-on, signatures), Auto SEO Manager (WordPress), Calendar overlay, MCP servers (YNAB, MongoDB) | Beta |
+| Pay | `nyuchi_pay_db`, `/v1/pay/*` | In planning (being built) |
+| Masasa | MDM Linux | In planning |
+| StationKit | `nyuchi.com/stationkit`, `weatherstations.nyuchi.com` | **Beta.** Pilot hosts only. The fleet console, Nyuchi Weather Stations, is in production; firmware and hardware designs not yet in the repo. Positioned as B2B data licensing funded by DFI and grant capital. |
 
 ---
 
@@ -478,13 +493,13 @@ Nyuchi products are standalone products, acquisition doors into Mukoko, and prof
 
 | Project | Home | Licence | Status |
 |---|---|---|---|
-| **Mzizi** — a programming language (research, Phase 0), a design system, a component registry, a CLI toolchain, and skills for web and server architecture. A Bundu Foundation project, built by Nyuchi; Nyuchi runs its cyber section. | `mzizi.dev`, `docs.mzizi.dev`, Mzizi MCP | Open (per repo) | Live |
-| **SiafuDB** — embedded graph database for device and edge | `siafuDB/siafudb`, `siafudb.org` | Apache 2.0 | Building (0.1.0, unpublished) |
-| **NTL** — Neural Transfer Layer: signal-based transfer replacing request-response | `openNTL/ntl`, `openntl.org`, `@bundu/ntl-cli` | Apache 2.0 | Building (0.2.0-beta.1) |
-| **ZIP / ZTI** — Zimbabwe Information Platform | `bundu-labs/zimbabwe-information`, `travel-info.co.zw` | CC BY 4.0 | Live (129 pages) |
-| Harare Metro — open public-transit routing | — | — | Designed |
-| Bundu Education | — | — | Designed |
-| Nyuchi Gov Tech (Foundation-governed, Nyuchi-operated) | `nyuchiGOV` | — | Designed (no public repos) |
+| **Mzizi** — a programming language (research, Phase 0), a design system, a component registry, a CLI toolchain, and skills for web and server architecture. A Bundu Foundation project, built by Nyuchi; Nyuchi runs its cyber section. | `mzizi.dev`, `docs.mzizi.dev`, Mzizi MCP | Open (per repo) | Production. The language is a Research preview. |
+| **SiafuDB** — embedded graph database for device and edge | `siafuDB/siafudb`, `siafudb.org` | Apache 2.0 | Beta (0.4.0, on npm since 13 November 2026) |
+| **NTL** — Neural Transfer Layer: signal-based transfer replacing request-response | `openNTL/ntl`, `openntl.org`, `@bundu/ntl-cli` | Apache 2.0 | Research preview (0.2.0-beta.1) |
+| **ZIP / ZTI** — Zimbabwe Information Platform | `bundu-labs/zimbabwe-information`, `travel-info.co.zw` | CC BY 4.0 | Production |
+| Harare Metro — open public-transit routing | — | — | In planning |
+| Bundu Education | `bundu.org/education` | — | A programme, so it takes no label |
+| Nyuchi Gov Tech (Foundation-governed, Nyuchi-operated) | `nyuchiGOV` | — | In planning (no public repos) |
 
 ### 13.1 GitHub structure
 
@@ -506,7 +521,7 @@ Nyuchi products are standalone products, acquisition doors into Mukoko, and prof
 | Brand → mineral | Mukoko → Tanzanite · Nyuchi → Gold · Shamwari → Sodalite · Bundu → Copper |
 | Rule | Colour is contract: choosing a colour is choosing its role. Raw hex outside canonical token files is rejected. |
 | Typography | Noto Sans / Noto Serif, JetBrains Mono |
-| Architecture model | The DNA double helix: nodes on an engineering backbone, rungs across both backbones, strands. On 2 Oct 2026: 8 nodes, 4 rungs, 6 strands. The node set is deliberately uncapped. |
+| Architecture model | The DNA double helix: nodes on an engineering backbone, rungs across both backbones, strands. 8 nodes, 5 rungs, 6 strands on 1 January 2027. The node set is deliberately uncapped. |
 | Implementation | `@bundu/ui` (consumed by Learning); per-app token copies verified by tests elsewhere |
 | Self-healing | Fundi (N9) turns assurance signals into labelled GitHub issues; never auto-merges |
 
@@ -555,18 +570,18 @@ Every dependency in the critical path carries a tier and an exit path. Tier assi
 | Vercel | Proprietary; managed | Web hosting | Medium † | Next.js runs anywhere; Fly.io or Cloudflare |
 | Cloudflare Workers, KV, DO, R2, AI Gateway, AI Search | Proprietary; managed | Edge, MCP, media | Medium † | Caches and stateless compute; R2 is S3-compatible |
 | Fly.io | Proprietary; managed | API gateway, pipelines | Low † | Containers run anywhere |
-| Anthropic Claude | Proprietary model | Shamwari | High † | Localised Shamwari model (Designed); model calls behind the gateway |
+| AI model providers (several, Anthropic Claude among them) | Proprietary models | Shamwari | High † | Localised Shamwari model (In planning); model calls behind the gateway |
 | Tomorrow.io | Proprietary data | Weather primary | Medium † | Open-Meteo fallback is live |
 | MapTiler | Proprietary tiles | Weather maps | Low † | OSM tiles (Mukoko Events already uses Leaflet + OSM) |
 | Expo / React Native | MIT | Weather mobile client | Interim only | Native UI per surface over the Rust core |
 | Astro | MIT | Web framework (target) | Low | — |
 | Rust toolchain, wasm-bindgen, UniFFI, ohos-rs / ani-rs | MIT / Apache 2.0 | Shared core and its bindings to web, Swift, Kotlin, ArkTS | Low | — |
-| Redpanda | BSL | Designed Layer 4 | Medium | NATS / Kafka-compatible alternatives |
-| Swift, Kotlin, ArkTS, Rust, Next.js, SQLite, NATS, Flink, Doris, Maestro, Ray, MLflow, Feast, Great Expectations | Open source | Designed stack | Low | — |
+| Redpanda | BSL | Planned Layer 4 | Medium | NATS / Kafka-compatible alternatives |
+| Swift, Kotlin, ArkTS, Rust, Next.js, SQLite, NATS, Flink, Doris, Maestro, Ray, MLflow, Feast, Great Expectations | Open source | Planned stack | Low | — |
 
-**Prohibited:** Flutter (Google-controlled), Couchbase / Couchbase Capella (proprietary), Databricks (proprietary), Cloudflare D1 (removed from the architecture), Capacitor (replaced by native shells).
+**Prohibited:** Flutter (Google-controlled), Couchbase / Couchbase Capella (proprietary), Databricks (proprietary), Capacitor (replaced by native shells).
 
-**Removed from the prohibited list in v5:** MongoDB (reclassified medium risk by the Doctrine v3.5 substrate decision).
+**Removed from the prohibited list in v5:** MongoDB (reclassified medium risk by the Doctrine v3.5 substrate decision) and, in v5.0.3, Cloudflare D1 (§5 Layer 5).
 
 ---
 
@@ -586,13 +601,13 @@ Columns marked TRANSITIONAL (with document reference) and DORIS DOMAIN remain ma
 
 ## 18. Interest Categories
 
-**Live: 40** in `engagement.interest_categories`, shared across all Nyuchi apps. Nothing in any pipeline may add, rename, or remove one; that table is the authority.
+Forty is the aim. `engagement.interest_categories`, shared across all Nyuchi apps, held 40 on 2 October 2026. Nothing in any pipeline may add, rename, or remove one; that table is the authority.
 
 ---
 
 ## 19. The Token Layer
 
-**Status: Proposed — a Mukoko project, not on the roadmap.** Nothing is issued or deployed, and no issuer is set. The design below is the proposal, kept as the reference if the project goes ahead.
+**Status: Not planned — an idea only, not on the roadmap.** Nothing is issued or deployed, and no issuer is set. The design below is the proposal, kept as the reference if the project goes ahead.
 
 | Token | Role | Notes |
 |---|---|---|
@@ -612,22 +627,23 @@ The design names no issuer: who would issue and govern the tokens is decided onl
 
 ---
 
-## 20. Built / Building / Designed / Goal
+## 20. Production / Beta / Research preview / In planning
 
-| Live | Building | Designed | Goal |
+| Production | Beta | Research preview | In planning |
 |---|---|---|---|
-| Mukoko Account (WorkOS) | Circles (inside Mukoko Events) | Campfire | Digital Twin |
-| `api.nyuchi.com` gateway | Wallet / Nyuchi Pay | Pulse, Bytes, Novels | Mukoko Home |
-| Nyuchi Console | Logistics | Transport, Planner | Honeycomb Pod (Layer 1) |
-| Supabase (4 projects) | StationKit hardware | Jobs, Health | On-device AI |
-| MongoDB Atlas | SiafuDB, NTL | Layer 4 (NATS, Redpanda, Maestro, SiafuDB sync) | |
-| Mukoko Events | Weather mobile (Expo, interim) | Layer 6 (SiafuDB on device) | |
-| Mukoko News | Edge Durable Objects | Layer 7 (Flink, Doris, analytical system) | |
-| Mukoko Kweli | `api.mukoko.com` | Native shells, Bridge SDK | |
-| Mukoko Weather + Station Console | | | Token contracts and chain (a Mukoko proposal, not on the roadmap) |
-| Mzizi + Fundi | | Ubuntu Layer contributions | |
-| docs.nyuchi.com, docs.bundu.org | | Medical, Masasa, Harare Metro, Bundu Education | |
-| Learning, Tools, ZIP | | Localised Shamwari model | |
+| Mukoko Account (WorkOS) | Mukoko on the web (`app.mukoko.com`) | Shamwari AI | Campfire, Pulse, Bytes, Novels |
+| `api.nyuchi.com` gateway | Circles | Mzizi, the language | Transport, Planner, Jobs, Health, Wallet |
+| Nyuchi Console | BushTrade | OpenNTL | Mukoko phone apps, native shells, Bridge SDK |
+| Supabase (4 projects) | Mukoko Lingo | | Digital Twin, Mukoko Home, Ubuntu Layer |
+| MongoDB Atlas | Nyuchi Logistics (Rentals) | | Honeycomb Pod (Layer 1) |
+| Mukoko Events, News, Weather, Kweli | StationKit | | Layer 4 (NATS, Redpanda, Maestro, SiafuDB sync) |
+| Nyuchi Weather Stations (console) | SiafuDB | | Layer 6 (SiafuDB on device), on-device AI |
+| Mzizi (design system, registry, CLI, skills) and Fundi | Tools, Nyuchi Pass | | Layer 7 (Flink, Doris, analytical system) |
+| docs.nyuchi.com, docs.bundu.org | | | `api.mukoko.com` |
+| Learning, ZIP | | | Nyuchi Pay, Masasa, Medical |
+| | | | Harare Metro routing, Nyuchi Gov Tech |
+
+Kept apart: the token contracts and chain are **not planned**.
 
 ---
 
@@ -655,8 +671,8 @@ Not open decisions. These wait until the ecosystem reaches the stage that needs 
 
 ---
 
-*The Nyuchi Architecture — Version 5.0.0*
-*October 2026*
+*The Nyuchi Architecture — Version 5.0.3*
+*January 2027*
 *Operated by Nyuchi Africa · Governed by the Bundu Foundation · Mukoko is the first tenant*
 
 **nyuchi.com** | **mukoko.com** | **bundu.org**

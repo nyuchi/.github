@@ -24,19 +24,21 @@ Nyuchi Africa operates everything that runs: identity, the API
 gateway, the databases, the pipelines, the edge and the Console.
 **Nyuchi is the infrastructure.**
 
-The ecosystem stands on three pillars:
+The ecosystem stands on three tiers: the Foundation governs, Nyuchi
+operates, the products serve. Its work is done by four pillars: Bundu
+Labs, Nyuchi Africa, Mukoko and Shamwari AI.
 
-| Pillar               | Role                                                                                                                                                         | Canonical document                                                                                            |
-| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------- |
-| **Bundu Foundation** | Owns the IP (standards, doctrine, the Seven Minerals, the documentation system) and governs. A Zimbabwe company limited by guarantee; incorporation pending. | [The Bundu Order](https://github.com/bundu-labs/.github/blob/main/profile/canonical/BUNDU_ORDER.md)           |
-| **Nyuchi Africa**    | Operates the infrastructure and builds the Nyuchi products.                                                                                                  | [The Nyuchi Architecture](./canonical/NYUCHI_ARCHITECTURE.md)                                                 |
-| **Mukoko**           | The consumer surface, and the first tenant of Nyuchi's infrastructure.                                                                                       | [The Mukoko Manifesto](https://github.com/mukoko-dev/.github/blob/main/profile/canonical/MUKOKO_MANIFESTO.md) |
+| Who                  | Role                                                                                                                                                               | Canonical document                                                                                            |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------- |
+| **Bundu Foundation** | Governs, and governs and controls the IP (standards, doctrine, the Seven Minerals, the documentation system). Bundu Labs does its research. Incorporation pending. | [The Bundu Order](https://github.com/bundu-labs/.github/blob/main/profile/canonical/BUNDU_ORDER.md)           |
+| **Nyuchi Africa**    | Operates the infrastructure and builds the Nyuchi products.                                                                                                        | [The Nyuchi Architecture](./canonical/NYUCHI_ARCHITECTURE.md)                                                 |
+| **Mukoko**           | The consumer surface, and the first tenant of Nyuchi's infrastructure.                                                                                             | [The Mukoko Manifesto](https://github.com/mukoko-dev/.github/blob/main/profile/canonical/MUKOKO_MANIFESTO.md) |
 
-**The Nyuchi Architecture v5.0.0 (October 2026) is the canonical
-technical reference.** Where it disagrees with any other document in
-this organisation, it wins; where the running system disagrees with
-it, the system is right and the document gets fixed. Every component
-in it is marked **Live**, **Building**, **Designed** or **Goal**.
+**The Nyuchi Architecture v5.0.3 (January 2027) is the canonical
+technical reference.** On technical design it is the document to
+follow; where the running system disagrees with it, the system is
+right and the document gets fixed. Every component in it is marked
+**Production**, **Beta**, **Research preview** or **In planning**.
 
 ## The platform
 
@@ -46,7 +48,7 @@ in it is marked **Live**, **Building**, **Designed** or **Goal**.
   ecosystem and **the only thing that connects to a database**. Every
   database is reached through it. First-party Mukoko apps and the
   Nyuchi products call it directly, each with its own client ID and
-  secret. **Live.**
+  secret. **Production.**
 - **Data infrastructure** — deploy config for the self-hosted data
   services (Doris, Flink, Redpanda, CouchDB, archived Supabase
   migrations) lives in
@@ -57,16 +59,16 @@ in it is marked **Live**, **Building**, **Designed** or **Goal**.
   Cloudflare Workers, no database access. The public consumer API:
   each Mukoko app's public API lives there by namespace, for example
   `api.mukoko.com/v1/weather` rather than `weather.mukoko.com/api`.
-  **Building.**
+  **In planning.**
 - **Identity** — WorkOS AuthKit, issuer `accounts.mukoko.com`,
-  branded as Mukoko Account. Stytch is retired. **Live.**
+  branded as Mukoko Account. Stytch is retired. **Production.**
 - **Data** — Supabase PostgreSQL 17 in four projects
   (`nyuchi_relational_db` is the primary; `nyuchi_pay_db`,
   `shamwari_ai_db`, `mzizi_db`) and MongoDB Atlas for everything
-  non-relational. **Live.**
+  non-relational. **Production.**
 - **The Console** — `platform.nyuchi.com`
   ([`nyuchi/nyuchi-platform`](https://github.com/nyuchi/nyuchi-platform),
-  private). **Live.**
+  private). **Production.**
 
 ## Nyuchi products
 
@@ -77,15 +79,15 @@ status is in [the Architecture, §12](./canonical/NYUCHI_ARCHITECTURE.md#12-nyuc
 
 ## Where the rest of the ecosystem lives
 
-| Organisation                                    | What it holds                                                                                                |
-| ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
-| [`bundu-labs`](https://github.com/bundu-labs)   | The Bundu Foundation enterprise: open-source defaults, `zimbabwe-information`, `bundu-docs`.                 |
-| [`openNTL`](https://github.com/openNTL)         | [`ntl`](https://github.com/openNTL/ntl), the Neural Transfer Layer. Apache 2.0.                              |
-| [`siafuDB`](https://github.com/siafuDB)         | [`siafudb`](https://github.com/siafuDB/siafudb), the embedded graph database. Apache 2.0.                    |
-| [`mzizi-dev`](https://github.com/mzizi-dev)     | Mzizi, the Bundu Foundation's open frontend architecture and design system ([mzizi.dev](https://mzizi.dev)). |
-| [`mukoko-dev`](https://github.com/mukoko-dev)   | Mukoko, the consumer super app, and `mukoko-api`.                                                            |
-| [`shamwari-ai`](https://github.com/shamwari-ai) | Shamwari, the AI layer.                                                                                      |
-| `nyuchi` (here)                                 | The platform, the Nyuchi products and tools. Client work sits further down the repository list.              |
+| Organisation                                    | What it holds                                                                                                      |
+| ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| [`bundu-labs`](https://github.com/bundu-labs)   | The Bundu Foundation enterprise: open-source defaults, `zimbabwe-information`, `bundu-docs`.                       |
+| [`openNTL`](https://github.com/openNTL)         | [`ntl`](https://github.com/openNTL/ntl), the Neural Transfer Layer. Apache 2.0.                                    |
+| [`siafuDB`](https://github.com/siafuDB)         | [`siafudb`](https://github.com/siafuDB/siafudb), the embedded graph database. Apache 2.0.                          |
+| [`mzizi-dev`](https://github.com/mzizi-dev)     | Mzizi, the Bundu Foundation's design system, registry, CLI and research language ([mzizi.dev](https://mzizi.dev)). |
+| [`mukoko-dev`](https://github.com/mukoko-dev)   | Mukoko, the consumer super app, and `mukoko-api`.                                                                  |
+| [`shamwari-ai`](https://github.com/shamwari-ai) | Shamwari, the AI layer.                                                                                            |
+| `nyuchi` (here)                                 | The platform, the Nyuchi products and tools. Client work sits further down the repository list.                    |
 
 The Mukoko app repositories (`mukoko-news`, `mukoko-news-gateway`,
 `mukoko-ingestion-pipeline`, `mukoko-weather`, `mukoko-weather-mobile`,
@@ -121,8 +123,8 @@ before opening a PR.
 ## Governance
 
 Three documents describe how Nyuchi Africa is organised, how we
-licence our work and how our engineers build. They predate v5; where
-they disagree with the Architecture, the Architecture wins (see
+licence our work and how our engineers build. Where they disagree with
+the Architecture on technical design, the Architecture wins (see
 [`GOVERNANCE.md`](../GOVERNANCE.md)).
 
 - **[NA-01 Constitution](./governance/NA-01_CONSTITUTION.md)** —
