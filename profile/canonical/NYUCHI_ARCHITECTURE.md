@@ -17,6 +17,8 @@
 
 Owner decision, 1 January 2027: the tokens stay as a proposed future project. The status lines that called them "not planned" and "an idea only" say that instead (§2.1, §2.3, §11, §19, §20). None has been issued, none is on sale, and no issuer is set. The token design itself (§19) is unchanged.
 
+NTL's repository is `siafuDB/ntl`; `openNTL/ntl` is its old address (§13, §21).
+
 ## v5.0.3 (1 January 2027)
 
 Owner decisions, 1 January 2027, so that this document, the other canonical documents and the public sites agree:
@@ -499,7 +501,7 @@ Nyuchi products are standalone products, acquisition doors into Mukoko, and prof
 |---|---|---|---|
 | **Mzizi** — a programming language (research, Phase 0), a design system, a component registry, a CLI toolchain, and skills for web and server architecture. A Bundu Foundation project, built by Nyuchi; Nyuchi runs its cyber section. | `mzizi.dev`, `docs.mzizi.dev`, Mzizi MCP | Open (per repo) | Production. The language is a Research preview. |
 | **SiafuDB** — embedded graph database for device and edge | `siafuDB/siafudb`, `siafudb.org` | Apache 2.0 | Beta (0.4.0, on npm since 13 November 2026) |
-| **NTL** — Neural Transfer Layer: signal-based transfer replacing request-response | `openNTL/ntl`, `openntl.org`, `@bundu/ntl-cli` | Apache 2.0 | Research preview (0.2.0-beta.1) |
+| **NTL** — Neural Transfer Layer: signal-based transfer replacing request-response | `siafuDB/ntl`, `openntl.org`, `@bundu/ntl-cli` | Apache 2.0 | Research preview (0.2.0-beta.1) |
 | **ZIP / ZTI** — Zimbabwe Information Platform | `bundu-labs/zimbabwe-information`, `travel-info.co.zw` | CC BY 4.0 | Production |
 | Harare Metro — open public-transit routing | — | — | In planning |
 | Bundu Education | `bundu.org/education` | — | A programme, so it takes no label |
@@ -510,8 +512,8 @@ Nyuchi products are standalone products, acquisition doors into Mukoko, and prof
 | Org | Role |
 |---|---|
 | `bundu-labs` | **The enterprise.** Bundu Foundation open source and org-wide defaults; home of `zimbabwe-information` and `bundu-docs`. |
-| `openNTL` | NTL, as its own organisation within the enterprise |
-| `siafuDB` | SiafuDB and its docs, as their own organisation within the enterprise |
+| `openNTL` | NTL's first organisation within the enterprise. The repository moved to `siafuDB/ntl` in December 2026. |
+| `siafuDB` | SiafuDB, its docs and NTL, as their own organisation within the enterprise |
 | `nyuchi` | Nyuchi Web Services — the platform, products and tools. Page 2 is client work. |
 | `nyuchiGOV` | Nyuchi Gov Tech |
 
@@ -659,7 +661,7 @@ Kept apart: the token contracts and chain are part of a **proposed future projec
 | 2 | Ratify the proposed sovereignty tiers in §16 | Bryan |
 | 3 | Which Next.js app migrates to Astro first | Bryan |
 | 4 | Implement the `barstool.co.zw` → `kweli.mukoko.com` redirect (decided; not yet live — the domain still serves from Vercel) | Nyuchi Web Services |
-| 5 | Stale references in the `nyuchi/.github` profile: NTL is named "Nyuchi Transfer Layer" and linked under `nyuchi/` (it lives at `openNTL/ntl`, inside the `bundu-labs` enterprise); SiafuDB is linked under `nyuchi/` (it lives at `siafuDB/siafudb`); `design.nyuchi.com` has no DNS. Mzizi N10 says `docs.mzizi.dev` does not resolve; it now does. | Nyuchi Web Services |
+| 5 | Stale references in the `nyuchi/.github` profile: NTL is named "Nyuchi Transfer Layer" and linked under `nyuchi/` (it lives at `siafuDB/ntl`, inside the `bundu-labs` enterprise); SiafuDB is linked under `nyuchi/` (it lives at `siafuDB/siafudb`); `design.nyuchi.com` has no DNS. Mzizi N10 says `docs.mzizi.dev` does not resolve; it now does. | Nyuchi Web Services |
 
 
 ### Deferred — no timeline
