@@ -34,7 +34,7 @@ Labs, Nyuchi Africa, Mukoko and Shamwari AI.
 | **Nyuchi Africa**    | Operates the infrastructure and builds the Nyuchi products.                                                                                                        | [The Nyuchi Architecture](./canonical/NYUCHI_ARCHITECTURE.md)                                                 |
 | **Mukoko**           | The consumer surface, and the first tenant of Nyuchi's infrastructure.                                                                                             | [The Mukoko Manifesto](https://github.com/mukoko-dev/.github/blob/main/profile/canonical/MUKOKO_MANIFESTO.md) |
 
-**The Nyuchi Architecture v5.0.3 (January 2027) is the canonical
+**The Nyuchi Architecture v5.0.4 (January 2027) is the canonical
 technical reference.** On technical design it is the document to
 follow; where the running system disagrees with it, the system is
 right and the document gets fixed. Every component in it is marked

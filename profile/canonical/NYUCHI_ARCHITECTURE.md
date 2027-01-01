@@ -2,7 +2,7 @@
 
 ### The infrastructure under Mukoko, the Nyuchi products, and the Bundu commons
 
-**Version:** 5.0.3
+**Version:** 5.0.4
 **Date:** January 2027
 **Type:** Technical Architecture Reference (canonical)
 **Supersedes:** Mukoko Platform Architecture v4.0.1, v4.0.2, and the v4.1.0 data-layer consolidation
@@ -12,6 +12,10 @@
 **Evidence date:** 2 October 2026 (public repositories, live domains, docs.nyuchi.com, docs.bundu.org, mzizi_db doctrine, Supabase project list)
 
 ---
+
+## v5.0.4 (1 January 2027)
+
+Owner decision, 1 January 2027: the tokens stay as a proposed future project. The status lines that called them "not planned" and "an idea only" say that instead (§2.1, §2.3, §11, §19, §20). None has been issued, none is on sale, and no issuer is set. The token design itself (§19) is unchanged.
 
 ## v5.0.3 (1 January 2027)
 
@@ -111,7 +115,7 @@ Nyuchi Africa (Private) Limited — operates everything that runs
 Mukoko — the consumer surface (first tenant of Nyuchi infrastructure)
     Mini-apps: an open set, founded with seventeen · 4 substrate components · one Mukoko Account
     Barstool folded into Mukoko Kweli (no brands outside Mukoko)
-    Proposed, not on the roadmap: the MUKOKO tokens (§19)
+    Proposed future project: the MUKOKO tokens (§19)
 ```
 
 ### 2.2 The ownership convention
@@ -133,7 +137,7 @@ Recorded in the Bundu ecosystem ownership convention (v1.0.0, active):
 | Three-way voting lock (Founder · family holding company · Bundu Foundation) | **In planning.** M&A rebuild drafted; requires lawyer certification and the family holding company name. |
 | Bundu Foundation (CLG) | **In planning.** Separate registration after ZIMRA registration. PBO exemption later; dissolution clause must be revised first. |
 | Investor shares | **In planning.** Non-voting economic shares only. |
-| Tokens | **Not planned.** An idea only, not on the roadmap; no issuer is set. The design is kept in §19. |
+| Tokens | **Proposed.** A future project; none has been issued and no issuer is set. The design is kept in §19. |
 
 ---
 
@@ -466,7 +470,7 @@ The count is locked at four.
 |---|---|---|
 | **Digital Twin** | Your own AI: personal data, AI companion, and identity unified in the pod | **In planning.** Not started. Depends on Layer 1, Layer 6, verified identity, and on-device inference. |
 | **Mukoko Home** | Ambient agentic surface (Pulse v2) | **In planning.** Not started. Depends on the Twin. |
-| **MUKOKO Token** | Four tokens: MIT, MXT, NST, NHC | **Not planned:** an idea only, not on the roadmap. The design is kept in §19. |
+| **MUKOKO Token** | Four tokens: MIT, MXT, NST, NHC | **Proposed:** a future project; none has been issued. The design is kept in §19. |
 | **Ubuntu Layer** | Contribution scoring, badges, missions, governance | **In planning.** Ubuntu Pillars and Principles are published as canonical data in the Mzizi registry; `/v1/ubuntu` namespace exists. |
 
 ---
@@ -607,7 +611,7 @@ Forty is the aim. `engagement.interest_categories`, shared across all Nyuchi app
 
 ## 19. The Token Layer
 
-**Status: Not planned — an idea only, not on the roadmap.** Nothing is issued or deployed, and no issuer is set. The design below is the proposal, kept as the reference if the project goes ahead.
+**Status: Proposed. A future project.** Nothing is issued or deployed, nothing is on sale, and no issuer is set. The design below is the proposal, kept as the reference if the project goes ahead.
 
 | Token | Role | Notes |
 |---|---|---|
@@ -643,7 +647,7 @@ The design names no issuer: who would issue and govern the tokens is decided onl
 | Learning, ZIP | | | Nyuchi Pay, Masasa, Medical |
 | | | | Harare Metro routing, Nyuchi Gov Tech |
 
-Kept apart: the token contracts and chain are **not planned**.
+Kept apart: the token contracts and chain are part of a **proposed future project**.
 
 ---
 
@@ -671,7 +675,7 @@ Not open decisions. These wait until the ecosystem reaches the stage that needs 
 
 ---
 
-*The Nyuchi Architecture — Version 5.0.3*
+*The Nyuchi Architecture — Version 5.0.4*
 *January 2027*
 *Operated by Nyuchi Africa · Governed by the Bundu Foundation · Mukoko is the first tenant*
 
