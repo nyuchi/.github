@@ -4,8 +4,8 @@
 
 | Field          | Value                                    |
 | -------------- | ---------------------------------------- |
-| Version        | 1.3                                      |
-| Effective date | 20 November 2026                         |
+| Version        | 1.4                                      |
+| Effective date | 2 January 2027                           |
 | Status         | Approved and in force                    |
 | Approved by    | Bryan Fawcett, Founder & CEO             |
 
@@ -57,7 +57,7 @@ expressions of that infrastructure. They solve real problems and
 they prove the infrastructure in the field. The community's
 sovereign asset, the personal Pod, is governed separately by the
 **Bundu Foundation** under the Symbiotic Charter. The four
-platform tokens (MIT, MXT, NST, NHC) are a proposed Mukoko project, not on the roadmap. The Foundation ensures that the community always has
+platform tokens (MIT, MXT, NST, NHC) are a proposed future Mukoko project. The Foundation ensures that the community always has
 structural authority over the infrastructure that serves it.
 
 ## 2. Our Licensing Posture
@@ -413,6 +413,9 @@ repository.**
 
 ## Changelog
 
+- **v1.4** (2 January 2027) — Amendment: §1 calls the four platform
+  tokens a proposed future project. No change to any policy. Amended
+  by the Founder under NA-01 Article 17.
 - **v1.3** (20 November 2026) — Amendment: §1 states that the four
   platform tokens are a proposed Mukoko project, not on the roadmap, and no longer
   lists them among the sovereign assets the Bundu Foundation
@@ -460,7 +463,7 @@ _18 April 2026_
 
 ---
 
-_Nyuchi Africa Open Source & Contribution Governance — Version 1.1_
+_Nyuchi Africa Open Source & Contribution Governance — Version 1.4_
 _Adopted 18 April 2026 · amended 22 June 2026_
 _Nyuchi Africa (Private) Limited_
 _"Ndiri nekuti tiri" — I am because we are._

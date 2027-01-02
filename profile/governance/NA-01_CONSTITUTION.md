@@ -6,8 +6,8 @@
 
 | Field                      | Value                                |
 | -------------------------- | ------------------------------------ |
-| Version                    | 1.5                                  |
-| Effective date             | 20 November 2026                     |
+| Version                    | 1.6                                  |
+| Effective date             | 2 January 2027                       |
 | Status                     | Approved and in force                |
 | Prepared and approved by   | Bryan Fawcett, Founder & CEO         |
 
@@ -81,7 +81,7 @@ requiring a constitutional rewrite at every inflection point.
 1.1 Nyuchi Africa (Private) Limited is a private limited company
 incorporated under the Companies and Other Business Entities Act
 2019 of Zimbabwe, with registration number
-9281/2019 and registered office at
+98066A0242026 and registered office at
 3 Straven Court, 4 Browning Drive, Strathaven, Harare, Harare,
 Zimbabwe.
 
@@ -505,7 +505,8 @@ outside Zimbabwe, on terms compliant with the applicable local law.
   annually.
 - **(c)** Equity or token allocation for team members, if and
   when established, is governed by a separate instrument approved
-  by the Board. The tokens are a proposed Mukoko project, not on the roadmap.
+  by the Board. The tokens are a proposed future
+  Mukoko project.
 - **(d)** The company invests in capability development —
   training, mentorship, conference attendance — as a core
   obligation, not a perk. Frontier engineering requires continued
@@ -589,6 +590,11 @@ dissolution:
 
 ## Changelog
 
+- **v1.6** (2 January 2027) — Amendment: the registration number in
+  Article 1.1 is the one on the Companies Office certificate of
+  re-registration of 13 April 2026. Article 15(c) calls the tokens a
+  proposed future project. No change to any governance provision.
+  Amended by the Founder under Article 17.
 - **v1.5** (20 November 2026) — Amendment: the four platform tokens
   (MIT, MXT, NST, NHC) are a proposed Mukoko project, not on the roadmap. Article 15(c)
   no longer refers to a Foundation token policy, and Article 18.2
@@ -667,7 +673,7 @@ _18 April 2026_
 
 ---
 
-_Nyuchi Africa Constitution — Version 1.3_
+_Nyuchi Africa Constitution — Version 1.6_
 _Adopted 18 April 2026_
 _Nyuchi Africa (Private) Limited_
 _"Ndiri nekuti tiri" — I am because we are._

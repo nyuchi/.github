@@ -4,8 +4,8 @@
 
 | Field          | Value                        |
 | -------------- | ---------------------------- |
-| Version        | 1.9                          |
-| Effective date | 1 January 2027               |
+| Version        | 1.10                         |
+| Effective date | 2 January 2027               |
 | Status         | Approved and in force        |
 | Approved by    | Bryan Fawcett, Founder & CEO |
 
@@ -249,7 +249,7 @@ Founder, never through a routine pull request.
 
 ### 3.4 MXT has no hard cap
 
-MXT is part of a proposed Mukoko project, not on the roadmap (§3.6). In that
+MXT is part of a proposed future Mukoko project (§3.6). In that
 design, the MUKOKO Exchange Token has **elastic supply** governed by the
 EmissionController smart contract. Any documentation, code
 comment, or UI text that cites a fixed supply cap for MXT is wrong
@@ -277,7 +277,7 @@ Repeated from NA-02 for engineer visibility:
 
 ### 3.6 The four platform tokens
 
-The four tokens below are a proposed Mukoko project, not on the roadmap. None is
+The four tokens below are a proposed future Mukoko project. None is
 issued, and no issuer is set:
 
 - **MIT** — the **soulbound, non-transferable identity token**.
@@ -739,6 +739,9 @@ All amendments are logged in the changelog below.
 
 ## Changelog
 
+- **v1.10** (2 January 2027) — Amendment: §3.4 and §3.6 call the
+  four platform tokens a proposed future project. The supply design
+  is unchanged. Amended by the Founder under NA-03 §13.
 - **v1.9** (1 January 2027) — Amendment: **removed "17 mini-apps"
   from the §3.3 locked counts.** Mini-apps are an open set, founded
   with seventeen, and a new one is the Founder's decision. The other
@@ -830,7 +833,7 @@ _18 April 2026_
 
 ---
 
-_Nyuchi Africa Engineering Working Agreement — Version 1.6_
+_Nyuchi Africa Engineering Working Agreement — Version 1.10_
 _Adopted 18 April 2026 · amended 19 April 2026 · amended 14 June 2026 · amended 22 June 2026_
 _Nyuchi Africa (Private) Limited_
 _"Ndiri nekuti tiri" — I am because we are._
