@@ -1,0 +1,171 @@
+# Reusable workflow: CodeQL once for every change, in the merge queue.
+#
+# In place of GitHub's default setup, which scans each push to a pull request and then the default
+# branch again. Here the commit that would reach the default branch is scanned once, and it does
+# not merge when the scan finds something new and serious, or when a language was not scanned
+# (.github/actions/scan-gate has the rule; all-checks-green.yml refuses a queued change whose
+# repo scans this way and has no finished scan).
+#
+# What runs when:
+#
+#   merge queue      every language, then the gate. Nothing is uploaded: the queue's branch is gone
+#                    as soon as it merges. The results are kept as an artifact. What the gate
+#                    stopped is also sent to the pull request, where it can be read, and dismissed
+#                    by whoever may do that, and then the pull request can be queued again.
+#   push to default  uploads the queue's results for that same commit, so the Security tab is up to
+#                    date after every merge. With no results to upload, it scans again in full.
+#   schedule, by     every language, uploaded, with the newest rules: a new rule can find something
+#   hand, a call     in code that has not changed.
+#   pull request     every language and the gate, nothing uploaded: for a change to the caller.
+#
+# The caller, in .github/workflows/codeql.yml (that name: all-checks-green.yml looks for it):
+#
+#   on:
+#     merge_group:
+#       types: [checks_requested]
+#     push:
+#       branches: [main]
+#     pull_request:
+#       paths: [.github/workflows/codeql.yml]
+#     schedule:
+#       - cron: "23 2 * * 0"
+#     workflow_dispatch:
+#   permissions:
+#     actions: read
+#     contents: read
+#     security-events: write
+#   jobs:
+#     scan:
+#       uses: nyuchi/.github/.github/workflows/reusable-security-scan.yml@<commit on main>
+#       with:
+#         languages: '["actions", "javascript-typescript", "rust"]'
+#
+# The repo needs a merge queue. GitHub refuses the uploads while its default setup is on, so the
+# job on the default branch fails until it is turned off; the scan in the queue works before that.
+
+name: Reusable / Security scan
+
+on:
+  workflow_call:
+    inputs:
+      languages:
+        description: JSON array of CodeQL languages that need no build.
+        type: string
+        required: true
+
+permissions:
+  actions: read
+  contents: read
+  security-events: write
+
+jobs:
+  upload:
+    name: Record the queue's scan
+    if: ${{ github.event_name == 'push' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    outputs:
+      found: ${{ steps.find.outputs.found }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Find the scan of this commit
+        id: find
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          SHA: ${{ github.sha }}
+          WORKFLOW: ${{ github.workflow_ref }}
+          LANGUAGES: ${{ inputs.languages }}
+        run: |
+          set -euo pipefail
+          path="${WORKFLOW#"$REPO"/}"
+          path="${path%%@*}"
+          run="$(gh api "repos/$REPO/actions/runs?head_sha=$SHA&event=merge_group&status=success&per_page=100" \
+            --jq "[.workflow_runs[] | select(.path == \"$path\")][0].id // \"\"")"
+          found=false
+          if [ -n "$run" ]; then
+            mkdir "$RUNNER_TEMP/scan"
+            if gh run download "$run" --repo "$REPO" --pattern 'security-scan-*' --dir "$RUNNER_TEMP/scan"; then
+              have="$(find "$RUNNER_TEMP/scan" -name '*.sarif' | wc -l)"
+              [ "$have" -lt "$(jq length <<< "$LANGUAGES")" ] || found=true
+            fi
+          fi
+          echo "found=$found" >> "$GITHUB_OUTPUT"
+          echo "the queue's scan of $SHA: run ${run:-none}, complete: $found"
+      - if: ${{ steps.find.outputs.found == 'true' }}
+        uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c  # v4
+        with:
+          sarif_file: ${{ runner.temp }}/scan
+
+  analyze:
+    name: Analyze (${{ matrix.language }})
+    needs: upload
+    # On the default branch only when there was nothing to upload, whatever the reason.
+    if: ${{ !cancelled() && (github.event_name != 'push' || needs.upload.outputs.found != 'true') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        language: ${{ fromJSON(inputs.languages) }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: github/codeql-action/init@536ab0cf61cdc964bbc218ac93b5274e7c297b2c  # v4
+        with:
+          languages: ${{ matrix.language }}
+          build-mode: none
+          dependency-caching: true
+      - id: analyze
+        uses: github/codeql-action/analyze@536ab0cf61cdc964bbc218ac93b5274e7c297b2c  # v4
+        with:
+          category: "/language:${{ matrix.language }}"
+          upload: ${{ (github.event_name == 'merge_group' || github.event_name == 'pull_request') && 'never' || 'always' }}
+      - name: Nothing new and serious
+        id: gate
+        if: ${{ github.event_name == 'merge_group' || github.event_name == 'pull_request' }}
+        uses: nyuchi/.github/.github/actions/scan-gate@251867a265b8bbd2cde0b2157fbe511e1d8d6fa1  # on main after v0.60.8
+        with:
+          sarif: ${{ steps.analyze.outputs.sarif-output }}
+      - if: ${{ github.event_name == 'merge_group' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: security-scan-${{ matrix.language }}
+          path: ${{ steps.analyze.outputs.sarif-output }}/*.sarif
+          if-no-files-found: error
+          retention-days: 7
+      # The gate has failed this job already. This only makes the finding easy to read.
+      - name: The pull request that the gate stopped
+        id: pull
+        if: ${{ failure() && steps.gate.outcome == 'failure' && steps.gate.outputs.pull != '' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PULL: ${{ steps.gate.outputs.pull }}
+        run: |
+          set -euo pipefail
+          sha="$(gh api "repos/$REPO/git/ref/pull/$PULL/head" --jq .object.sha)"
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+      - if: ${{ failure() && steps.pull.outputs.sha != '' }}
+        uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c  # v4
+        with:
+          sarif_file: ${{ steps.analyze.outputs.sarif-output }}
+          ref: refs/pull/${{ steps.gate.outputs.pull }}/head
+          sha: ${{ steps.pull.outputs.sha }}
+
+  # One name for all-checks-green.yml to look for, and for a branch rule to require.
+  result:
+    name: Security scan
+    needs: analyze
+    if: ${{ always() && (github.event_name == 'merge_group' || github.event_name == 'pull_request') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - env:
+          RESULT: ${{ needs.analyze.result }}
+        run: |
+          echo "every language scanned, nothing new and serious: $RESULT"
+          [ "$RESULT" = success ]

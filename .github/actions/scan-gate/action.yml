@@ -1,0 +1,29 @@
+name: Scan gate
+description: Fails when a CodeQL run found something new and serious. See gate.mjs for the rule.
+
+inputs:
+  sarif:
+    description: The folder with the SARIF files (the analyze step's sarif-output).
+    required: true
+  token:
+    description: A token that can read code scanning alerts.
+    default: ${{ github.token }}
+
+outputs:
+  pull:
+    description: In a merge queue, the number of the pull request.
+    value: ${{ steps.gate.outputs.pull }}
+
+runs:
+  using: composite
+  steps:
+    - id: gate
+      shell: bash
+      env:
+        GH_TOKEN: ${{ inputs.token }}
+        SARIF: ${{ inputs.sarif }}
+        REPO: ${{ github.repository }}
+        BRANCH: ${{ github.event.repository.default_branch }}
+        REF: ${{ github.ref }}
+        GATE: ${{ github.action_path }}/gate.mjs
+      run: node "$GATE"
