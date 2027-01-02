@@ -184,6 +184,14 @@ name: Reusable / Vite+
 on:
   workflow_call:
     inputs:
+      enabled:
+        description: >-
+          Run the jobs. Set false to skip every one of them: each still
+          reports, as skipped, which satisfies a required check. org-lint.yml
+          uses it on pull requests in a private repo whose merge queue runs
+          the same jobs, so one change is linted once.
+        type: boolean
+        default: true
       enforce:
         description: >-
           true fails the job on any finding. false (advisory) reports
@@ -209,6 +217,7 @@ permissions:
 jobs:
   fmt:
     name: fmt
+    if: ${{ inputs.enabled }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -441,6 +450,7 @@ jobs:
 
   check:
     name: check
+    if: ${{ inputs.enabled }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -570,6 +580,7 @@ jobs:
 
   test:
     name: test
+    if: ${{ inputs.enabled }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -625,6 +636,7 @@ jobs:
 
   build:
     name: build
+    if: ${{ inputs.enabled }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:

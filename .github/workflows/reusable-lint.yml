@@ -48,6 +48,14 @@ name: Reusable / Lint
 on:
   workflow_call:
     inputs:
+      enabled:
+        description: >-
+          Run the jobs. Set false to skip every one of them: each still
+          reports, as skipped, which satisfies a required check. org-lint.yml
+          uses it on pull requests in a private repo whose merge queue runs
+          the same jobs, so one change is linted once.
+        type: boolean
+        default: true
       prettier-glob:
         description: Glob passed to `prettier --check`.
         type: string
@@ -102,6 +110,7 @@ permissions:
 jobs:
   actionlint:
     name: actionlint
+    if: ${{ inputs.enabled }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v6
@@ -142,7 +151,7 @@ jobs:
 
   jsonlint:
     name: JSON validity
-    if: ${{ inputs.json-validity }}
+    if: ${{ inputs.enabled && inputs.json-validity }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v6
@@ -362,7 +371,7 @@ jobs:
           VALIDATE_JSON
   prettier:
     name: prettier
-    if: ${{ inputs.prettier }}
+    if: ${{ inputs.enabled && inputs.prettier }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v6
@@ -486,6 +495,7 @@ jobs:
 
   markdownlint:
     name: markdownlint
+    if: ${{ inputs.enabled }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v6
@@ -626,6 +636,7 @@ jobs:
 
   yamllint:
     name: yamllint
+    if: ${{ inputs.enabled }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v6
