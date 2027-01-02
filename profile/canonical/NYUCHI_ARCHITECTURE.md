@@ -2,7 +2,7 @@
 
 ### The infrastructure under Mukoko, the Nyuchi products, and the Bundu commons
 
-**Version:** 5.0.4
+**Version:** 5.0.5
 **Date:** January 2027
 **Type:** Technical Architecture Reference (canonical)
 **Supersedes:** Mukoko Platform Architecture v4.0.1, v4.0.2, and the v4.1.0 data-layer consolidation
@@ -12,6 +12,10 @@
 **Evidence date:** 2 October 2026 (public repositories, live domains, docs.nyuchi.com, docs.bundu.org, mzizi_db doctrine, Supabase project list)
 
 ---
+
+## v5.0.5 (2 January 2027)
+
+Nyuchi Africa's company number is `98066A0242026`, as on the Companies Office certificate of re-registration of 13 April 2026 (§2.3). It replaces the number given here before.
 
 ## v5.0.4 (1 January 2027)
 
@@ -135,7 +139,7 @@ Recorded in the Bundu ecosystem ownership convention (v1.0.0, active):
 
 | Item | Status |
 |---|---|
-| Nyuchi Africa (Pvt) Ltd, Reg. 9281/2019 | **In force.** Directors: Bryan Fawcett, Michelle Lawson. ZWS classification J / 6209. |
+| Nyuchi Africa (Private) Limited, company number 98066A0242026 | **In force.** Directors: Bryan Fawcett, Michelle Lawson. ZWS classification J / 6209. |
 | Three-way voting lock (Founder · family holding company · Bundu Foundation) | **In planning.** M&A rebuild drafted; requires lawyer certification and the family holding company name. |
 | Bundu Foundation (CLG) | **In planning.** Separate registration after ZIMRA registration. PBO exemption later; dissolution clause must be revised first. |
 | Investor shares | **In planning.** Non-voting economic shares only. |
@@ -677,7 +681,7 @@ Not open decisions. These wait until the ecosystem reaches the stage that needs 
 
 ---
 
-*The Nyuchi Architecture — Version 5.0.4*
+*The Nyuchi Architecture — Version 5.0.5*
 *January 2027*
 *Operated by Nyuchi Africa · Governed by the Bundu Foundation · Mukoko is the first tenant*
 
