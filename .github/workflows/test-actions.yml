@@ -35,6 +35,9 @@
 # mcp-check runs the connector check against a small connector of its own, with
 # each fault it has to catch, in real browsers.
 #
+# scan-gate decides which CodeQL findings stop a merge, and all-checks-green
+# waits for the scan: unit tests, and that workflow's script against a fake gh.
+#
 # dependabot-skip extracts the "Skip Dependabot merges" step and runs it
 # against a fake gh: Dependabot-only merges skip with created=false, mixed or
 # human merges still release, a manual workflow_dispatch never skips, and a
@@ -56,6 +59,8 @@ on:
       - ".github/workflows/release-version-check.yml"
       - ".github/workflows/test-actions.yml"
       - "scripts/auto-release-prs.sh"
+      - ".github/workflows/all-checks-green.yml"
+      - "scripts/test-all-checks-green.sh"
       - "scripts/test-dependabot-skip.sh"
       - "scripts/test-release-tags.sh"
       - "scripts/test-vercel-go-live.sh"
@@ -73,6 +78,8 @@ on:
       - ".github/workflows/release-version-check.yml"
       - ".github/workflows/test-actions.yml"
       - "scripts/auto-release-prs.sh"
+      - ".github/workflows/all-checks-green.yml"
+      - "scripts/test-all-checks-green.sh"
       - "scripts/test-dependabot-skip.sh"
       - "scripts/test-release-tags.sh"
       - "scripts/test-vercel-go-live.sh"
@@ -116,6 +123,17 @@ jobs:
           CURRENT: ${{ steps.next.outputs.current }}
           VERSION: ${{ steps.next.outputs.version }}
         run: echo "Tags say $CURRENT; the next version is $VERSION."
+
+  security-scan:
+    name: security scan gate
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - run: node --test .github/actions/scan-gate/gate.test.mjs
+      - run: scripts/test-all-checks-green.sh
 
   mcp-check:
     name: mcp-check

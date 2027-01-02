@@ -27,6 +27,13 @@
 # workflow that registers late is not missed. Anything still orange after
 # 40 minutes fails the job. It skips its own context by name.
 #
+# A repo that scans for security in the merge queue (its codeql.yml calls
+# reusable-security-scan.yml) must also have a finished, green "Security
+# scan" on the queued commit. Every other check is judged only if it
+# exists, and a scan that never started must not pass for a clean one. The
+# file is read from the commit the change is built on, so a pull request
+# that removes or empties it does not get past the scan that way.
+#
 # Bash and gh only: no Node, no third-party action.
 
 name: All checks green
@@ -43,6 +50,8 @@ concurrency:
 permissions:
   checks: read
   statuses: read
+  # Only to see whether the repo has a codeql.yml (see above).
+  contents: read
 
 jobs:
   all-green:
@@ -56,9 +65,21 @@ jobs:
           REPO: ${{ github.repository }}
           SHA: ${{ github.event.pull_request.head.sha || github.event.merge_group.head_sha }}
           SELF: All checks green
+          QUEUE_BASE: ${{ github.event.merge_group.base_sha }}
         run: |
           set -euo pipefail
           echo "Commit under test: $SHA"
+          scans=false
+          if [ -n "$QUEUE_BASE" ]; then
+            if caller=$(gh api -H 'Accept: application/vnd.github.raw+json' \
+              "repos/$REPO/contents/.github/workflows/codeql.yml?ref=$QUEUE_BASE" 2>/tmp/caller-error); then
+              if grep -q 'reusable-security-scan\.yml@' <<< "$caller"; then scans=true; fi
+            elif ! grep -q 'HTTP 404' /tmp/caller-error; then
+              echo "::error::Could not read whether this repo scans in the queue: $(cat /tmp/caller-error)"
+              exit 1
+            fi
+          fi
+          missing=0
           sleep 30
           deadline=$(( $(date +%s) + 40 * 60 ))
           streak=0
@@ -128,6 +149,17 @@ jobs:
             if [ "${#red[@]}" -gt 0 ]; then
               printf '::error::Red: %s\n' "${red[@]}"
               exit 1
+            fi
+            # Its job starts only when the languages are done, so there is a
+            # short time with nothing running and no "Security scan" yet.
+            if [ "$scans" = true ] && [ "${#orange[@]}" -eq 0 ] &&
+              ! grep -qP '^completed\tsuccess\t(.* / )?Security scan$' <<< "$runs"; then
+              missing=$(( missing + 1 ))
+              if [ "$missing" -ge 9 ]; then
+                echo "::error::No finished Security scan on $SHA, and this repo needs one to merge."
+                exit 1
+              fi
+              orange+=("Security scan (not there yet)")
             fi
             if [ "${#orange[@]}" -eq 0 ]; then
               streak=$(( streak + 1 ))
