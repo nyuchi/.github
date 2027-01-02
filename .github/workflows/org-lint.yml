@@ -55,14 +55,16 @@ jobs:
     with:
       enabled: >-
         ${{ !(github.event_name == 'pull_request' && github.event.repository.private &&
-        contains(fromJSON('["1426897818","1297162012","1401640708","1065328480"]'), github.repository_id)) }}
+        contains(fromJSON('["1426897818","1297162012","1401640708","1065328480","1401638137",
+        "1160089170","1137758288","1398492436","997167450","1061975552"]'), github.repository_id)) }}
   vite-plus:
     uses: nyuchi/.github/.github/workflows/reusable-vite-plus.yml@713ca11245713e98d7397ff928357c3052d1986f  # on main after v0.60.8
     with:
       enforce: false
       enabled: >-
         ${{ !(github.event_name == 'pull_request' && github.event.repository.private &&
-        contains(fromJSON('["1426897818","1297162012","1401640708","1065328480"]'), github.repository_id)) }}
+        contains(fromJSON('["1426897818","1297162012","1401640708","1065328480","1401638137",
+        "1160089170","1137758288","1398492436","997167450","1061975552"]'), github.repository_id)) }}
 
   # Every pull request names the issue it serves. A closing keyword (Closes,
   # Fixes, Resolves) makes GitHub close the issue when the PR merges into the
